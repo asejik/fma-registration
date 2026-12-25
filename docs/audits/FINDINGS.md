@@ -1,0 +1,43 @@
+# FINDINGS REGISTER: Freedom Ministry Academy registration site
+
+Every audit adds its findings here, and every fix marks them FIXED. Rows are never deleted.
+
+| ID | Title | Severity | Source (audit + date) | Status | Found | Closed | Notes |
+|----|-------|----------|-----------------------|--------|-------|--------|-------|
+| P09-01 | Exam submission and UK registration wait forever, without a message, when the connection drops | HIGH | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-02 | Admin pages show zero registrations or results when the data could not be loaded | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-03 | UK bank details appear once, and the copy buttons give no sign that they worked | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-04 | On a phone the admin cannot see payment status without scrolling sideways, and attendance rows overlap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-05 | "YOU ARE IN!" appears before the payment is confirmed, and for anyone who opens the address | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-06 | Registration form has no visible labels and no autofill hints | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-07 | Home page: the main blue "button" cannot be clicked, and slide text overlaps at every change | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-08 | Text contrast is too low on 12 of 20 screens at phone size | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-09 | Pop-up windows cannot be closed with Escape and let the keyboard go behind them | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-10 | Buttons and fields without names, and exam answers that do not announce which is selected | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-11 | Home slideshow cannot be paused, and its content is cut off at 200% zoom | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-12 | Home page does not say what a new student needs to know | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-13 | "6 Days" is wrong for Lagos and Ilorin, plus smaller wording problems | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-14 | [MISSING] A mistyped address shows a blank white page | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-15 | Heavy downloads: a 1.1 MB logo, a 1.0 MB icon and one 950 kB script for every visitor | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-16 | Unused code, unused packages, and styles that do nothing | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-17 | README describes a different app, and a log file is in the public repository | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-18 | [MISSING] No automatic test of registering, paying, or taking the exam | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-19 | The site looks generic, and like four different sites | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-20 | Remove-student button cannot be seen on a phone or tablet, and other controls are too small to tap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-21 | Layout faults on phones: UK email runs out of its box, success icon sits under the menu bar | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-22 | Logo lettering is black on black on the exam, attendance and admin pages | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-23 | Two admin areas with no link between them, and no logout on one | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-24 | [MISSING] No privacy page, although the site collects personal details and location | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+
+Statuses:
+- OPEN: not fixed yet
+- FIXED: fixed and re-checked (note the PR or commit)
+- ACCEPTED RISK: deliberately not fixed. Needs a reason, who accepted it, and a review date. CRITICAL findings cannot be accepted.
+- WON'T FIX: not a real problem in this context (say why)
+- OUT OF SCOPE: official compliance steps, which the owner handles separately. Missing privacy features are normal findings, MEDIUM at most
+- REGRESSED: was FIXED and came back (keep the original ID)
+
+## Accepted risks
+
+| ID | Reason | Accepted by | Date | Review by |
+|----|--------|-------------|------|-----------|
