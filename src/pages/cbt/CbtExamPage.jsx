@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { getRandomQuestions } from '../../data/cbtQuestions';
+import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, examStatus, findCohort } from '../../data/cohorts';
 import {
   ChevronLeft,
   ChevronRight,
@@ -46,7 +47,7 @@ const CbtExamPage = () => {
   const [answers, setAnswers] = useState({}); // { questionId: 'A'|'B'|'C'|'D' }
   const [currentIdx, setCurrentIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TOTAL_TIME_SECONDS);
-  const [examState, setExamState] = useState('loading'); // loading | active | submitting | submitted | error
+  const [examState, setExamState] = useState('loading'); // loading | active | submitting | submitted | closed | error
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const startTimeRef = useRef(null);
   const timerRef = useRef(null);
@@ -65,47 +66,13 @@ const CbtExamPage = () => {
 
       try {
         console.log('CBT: Auth state changed, user:', u.uid);
-        let profileDoc = await getDoc(doc(db, 'cbt_users', u.uid));
-        let data = profileDoc.exists() ? profileDoc.data() : null;
-
-        // Auto-recovery: If cbt_users profile is missing, construct fallback or pull from students
-        if (!data) {
-          console.warn('CBT: Profile missing on Exam page for UID:', u.uid, '. Auto-recovering...');
-          const email = (u.email || '').toLowerCase().trim();
-          let fullName = u.displayName || 'Participant';
-          let cohort = 'Ilorin';
-
-          if (email) {
-            try {
-              const q = query(collection(db, 'students'), where('email', '==', email));
-              const snap = await getDocs(q);
-              if (!snap.empty) {
-                const sData = snap.docs[0].data();
-                if (sData.fullName) fullName = sData.fullName;
-                if (sData.cohort) cohort = sData.cohort;
-              }
-            } catch (e) {
-              console.warn('Student lookup warning:', e);
-            }
-          }
-
-          data = {
-            uid: u.uid,
-            fullName,
-            email,
-            cohort,
-            activated: true,
-            createdAt: new Date().toISOString(),
-            hasTakenExam: false,
-          };
-
-          try {
-            await setDoc(doc(db, 'cbt_users', u.uid), data, { merge: true });
-            console.log('CBT: Auto-recovered cbt_users document for UID:', u.uid);
-          } catch (e) {
-            console.warn('Profile write warning:', e);
-          }
+        const profileDoc = await getDoc(doc(db, CBT_USERS, u.uid));
+        if (!profileDoc.exists()) {
+          // The welcome page rebuilds a missing profile from the registration.
+          navigate('/cbt/welcome');
+          return;
         }
+        const data = profileDoc.data();
 
         setProfile(data);
 
@@ -118,9 +85,9 @@ const CbtExamPage = () => {
         const qs = getRandomQuestions(TOTAL_QUESTIONS, data.cohort);
         setQuestions(qs);
 
-        // Try to restore existing saved progress (block new attempts if no progress exists)
+        // Restore saved progress. A new attempt can only start while the exam is open.
         try {
-          const progressDoc = await getDoc(doc(db, 'cbt_progress', u.uid));
+          const progressDoc = await getDoc(doc(db, CBT_PROGRESS, u.uid));
           if (progressDoc.exists()) {
             const saved = progressDoc.data();
             if (saved.completed) {
@@ -132,23 +99,24 @@ const CbtExamPage = () => {
               setQuestions(saved.questions);
             }
 
-            if (saved.deadline && saved.deadline > Date.now()) {
-              deadlineRef.current = saved.deadline;
-            } else if (saved.timeLeft && saved.timeLeft > 0) {
-              deadlineRef.current = Date.now() + saved.timeLeft * 1000;
-            } else {
-              deadlineRef.current = Date.now() + TOTAL_TIME_SECONDS * 1000;
-            }
-            setTimeLeft(Math.round((deadlineRef.current - Date.now()) / 1000));
+            // An attempt whose time has run out is submitted on the first timer tick.
+            deadlineRef.current = saved.deadline;
+          } else if (examStatus(findCohort(data.cohort)) === 'open') {
+            deadlineRef.current = Date.now() + TOTAL_TIME_SECONDS * 1000;
+            await setDoc(doc(db, CBT_PROGRESS, u.uid), {
+              questions: qs,
+              answers: {},
+              deadline: deadlineRef.current,
+              startedAt: new Date().toISOString(),
+            });
           } else {
-            // Portal is closed — block fresh exam attempts
-            console.log('CBT: Portal is closed for fresh attempts.');
             setExamState('closed');
             return;
           }
+          setTimeLeft(Math.max(0, Math.round((deadlineRef.current - Date.now()) / 1000)));
         } catch (progressErr) {
           console.warn('Progress check error:', progressErr);
-          setExamState('closed');
+          setExamState('error');
           return;
         }
 
@@ -211,12 +179,12 @@ const CbtExamPage = () => {
         };
 
         // Primary action: Write the result
-        await setDoc(doc(db, 'cbt_results', u.uid), resultData);
+        await setDoc(doc(db, CBT_RESULTS, u.uid), resultData);
 
         // Mark user as having taken exam (use merge: true so it never throws if doc is missing)
         try {
           await setDoc(
-            doc(db, 'cbt_users', u.uid),
+            doc(db, CBT_USERS, u.uid),
             {
               hasTakenExam: true,
               lastScore: score,
@@ -230,7 +198,7 @@ const CbtExamPage = () => {
         // Clean up progress (soft fail if missing/failed)
         try {
           await setDoc(
-            doc(db, 'cbt_progress', u.uid),
+            doc(db, CBT_PROGRESS, u.uid),
             { completed: true },
             { merge: true }
           );
@@ -326,7 +294,7 @@ const CbtExamPage = () => {
       try {
         // Persist the absolute deadline so a page refresh restores the
         // correct remaining time rather than replaying a stale timeLeft value.
-        await updateDoc(doc(db, 'cbt_progress', user.uid), {
+        await updateDoc(doc(db, CBT_PROGRESS, user.uid), {
           answers: answersRef.current,
           deadline: deadlineRef.current,
         });
@@ -356,9 +324,9 @@ const CbtExamPage = () => {
           <Lock size={32} className="text-red-400" />
         </div>
         <div>
-          <h2 className="text-2xl font-black text-white mb-2">Examination Period Ended</h2>
+          <h2 className="text-2xl font-black text-white mb-2">Exam Not Open</h2>
           <p className="text-slate-400 text-sm max-w-sm mx-auto leading-relaxed">
-            The official CBT examination window for this cohort has officially closed. New exam attempts can no longer be started.
+            The exam for your cohort can only be started on its exam day. Return to the portal to see the date.
           </p>
         </div>
         <button

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../services/firebase';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, doc, getDocs, query, orderBy, updateDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { Users, TrendingUp, Clock, CreditCard, Filter } from 'lucide-react';
 import { COHORTS, STUDENTS_COLLECTION, formatMoney } from '../data/cohorts';
@@ -26,6 +26,18 @@ const Dashboard = () => {
 
     fetchData();
   }, []);
+
+  const markPaid = async (student) => {
+    const amount = formatMoney(student.amountPaid, student.currency);
+    if (!window.confirm(`Has ${amount} from ${student.fullName} arrived in the bank account?`)) return;
+    try {
+      await updateDoc(doc(db, STUDENTS_COLLECTION, student.id), { status: 'paid' });
+      setAllStudents(prev => prev.map(s => s.id === student.id ? { ...s, status: 'paid' } : s));
+    } catch (error) {
+      console.error("Error marking as paid:", error);
+      alert(`${student.fullName} was not marked as paid. Check your connection and try again.`);
+    }
+  };
 
   const paid = allStudents.filter(s => s.status === 'paid');
   const revenue = (currency) => formatMoney(
@@ -127,7 +139,18 @@ const Dashboard = () => {
                                 <td className="p-4 text-green-400">
                                     {formatMoney(student.amountPaid, student.currency)}
                                 </td>
-                                <td className={`p-4 uppercase text-xs font-bold ${student.status === 'paid' ? 'text-green-400' : 'text-amber-400'}`}>{student.status}</td>
+                                <td className={`p-4 uppercase text-xs font-bold ${student.status === 'paid' ? 'text-green-400' : 'text-amber-400'}`}>
+                                    {student.status}
+                                    {student.status === 'pending' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => markPaid(student)}
+                                            className="ml-3 px-3 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white normal-case whitespace-nowrap transition-colors"
+                                        >
+                                            Mark as paid
+                                        </button>
+                                    )}
+                                </td>
                                 <td className="p-4">{student.dateString ? new Date(student.dateString).toLocaleDateString() : 'N/A'}</td>
                             </tr>
                         ))}

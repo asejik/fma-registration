@@ -9,11 +9,11 @@ import {
   query,
   where,
   getDocs,
-  updateDoc,
   doc,
   setDoc,
 } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
+import { CBT_USERS, COHORTS, STUDENTS_COLLECTION } from '../../data/cohorts';
 import {
   ShieldCheck,
   Loader2,
@@ -23,8 +23,6 @@ import {
   EyeOff,
   ArrowRight,
 } from 'lucide-react';
-
-const COHORTS = ['Lagos', 'Ilorin', 'UK'];
 
 const CbtActivatePage = () => {
   const navigate = useNavigate();
@@ -65,7 +63,7 @@ const CbtActivatePage = () => {
     try {
       // 1. Create Firebase Auth account FIRST
       // This is necessary because our security rules require the user to be authenticated
-      // to read their own record in the 'students' collection.
+      // to read their own registration.
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email.toLowerCase().trim(),
@@ -73,12 +71,13 @@ const CbtActivatePage = () => {
       );
       const user = userCredential.user;
 
-      // 2. Verify the participant exists in Firestore (students collection)
-      const studentsRef = collection(db, 'students');
+      // 2. Verify the participant exists in Firestore (paid 2027 registrations)
+      const studentsRef = collection(db, STUDENTS_COLLECTION);
       const q = query(
         studentsRef,
         where('email', '==', formData.email.toLowerCase().trim()),
-        where('cohort', '==', formData.cohort)
+        where('cohort', '==', formData.cohort),
+        where('status', '==', 'paid')
       );
       
       let snapshot;
@@ -94,7 +93,7 @@ const CbtActivatePage = () => {
         // Clean up: delete the Auth account if no student record exists
         await user.delete();
         setErrorMsg(
-          'No registration found for this email and cohort. Please ensure you used your registered email and selected the correct cohort.'
+          'No paid registration found for this email and cohort. Please ensure you used your registered email and selected the correct cohort.'
         );
         setStatus('error');
         return;
@@ -107,7 +106,7 @@ const CbtActivatePage = () => {
       await updateProfile(user, { displayName: studentDoc.fullName || '' });
 
       // 5. Save CBT user profile in Firestore
-      await setDoc(doc(db, 'cbt_users', user.uid), {
+      await setDoc(doc(db, CBT_USERS, user.uid), {
         uid: user.uid,
         fullName: studentDoc.fullName || '',
         email: formData.email.toLowerCase().trim(),
@@ -116,12 +115,6 @@ const CbtActivatePage = () => {
         createdAt: new Date().toISOString(),
         hasTakenExam: false,
       });
-
-      // 6. Mark activation on ALL matching student records (to handle duplicates)
-      const updatePromises = snapshot.docs.map(doc => 
-        updateDoc(doc.ref, { cbtActivated: true })
-      );
-      await Promise.all(updatePromises);
 
       setStatus('success');
       setTimeout(() => navigate('/cbt/login'), 2500);
@@ -211,8 +204,8 @@ const CbtActivatePage = () => {
                 <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                   Cohort
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {COHORTS.map((c) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {COHORTS.map(({ name: c }) => (
                     <label
                       key={c}
                       className={`cursor-pointer border rounded-xl py-2.5 flex items-center justify-center text-sm font-bold transition-all ${

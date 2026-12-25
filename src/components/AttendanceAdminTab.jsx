@@ -3,16 +3,11 @@ import {
   collection, getDocs, query, where, doc, setDoc, deleteDoc, addDoc, onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
-import { ILORIN_STUDENTS } from '../data/attendanceStudents';
+import { ATTENDANCE_DAYS, ATTENDANCE_STUDENTS, STUDENTS_COLLECTION, findCohort } from '../data/cohorts';
 import {
   Calendar, Clock, CheckCircle2, Minus, Edit2, Trash2,
   Plus, Save, X, Download, UserPlus, Settings, Loader2,
 } from 'lucide-react';
-
-const TRAINING_DAYS = [
-  '2026-07-19','2026-07-20','2026-07-21','2026-07-22',
-  '2026-07-23','2026-07-24','2026-07-25',
-];
 
 function dayLabel(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
@@ -20,9 +15,9 @@ function dayLabel(dateStr) {
 }
 
 function exportAttendanceCSV(students, records) {
-  const header = ['Name', ...TRAINING_DAYS.map(dayLabel)].join(',');
+  const header = ['Name', ...ATTENDANCE_DAYS.map(dayLabel)].join(',');
   const rows = students.map((name) => {
-    const cells = TRAINING_DAYS.map((date) => {
+    const cells = ATTENDANCE_DAYS.map((date) => {
       const rec = records[date]?.[name];
       return rec ? `"${new Date(rec.submittedAt).toLocaleTimeString()}"` : 'Absent';
     });
@@ -60,21 +55,10 @@ const AttendanceAdminTab = () => {
 
   // ── Load students ─────────────────────────────────────────────────────────
   const loadStudents = useCallback(async () => {
-    const snap = await getDocs(collection(db, 'attendance_students'));
-    
-    if (snap.empty) {
-      // Seed from hardcoded list if empty
-      const batchPromises = ILORIN_STUDENTS.map((name) => 
-        addDoc(collection(db, 'attendance_students'), { name, cohort: 'Ilorin' })
-      );
-      await Promise.all(batchPromises);
-      setStudents([...ILORIN_STUDENTS]);
-    } else {
-      // Trust Firestore completely so manual Add/Delete from UI are preserved
-      const firestoreNames = snap.docs.map((d) => d.data().name).filter(Boolean);
-      firestoreNames.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
-      setStudents(firestoreNames);
-    }
+    const snap = await getDocs(collection(db, ATTENDANCE_STUDENTS));
+    const names = snap.docs.map((d) => d.data().name).filter(Boolean);
+    names.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    setStudents(names);
   }, []);
 
   // ── Load attendance records ───────────────────────────────────────────────
@@ -144,13 +128,32 @@ const AttendanceAdminTab = () => {
     setEditingWindow(date);
   };
 
+  // ── Import paid registrations ─────────────────────────────────────────────
+  const importRegistered = async () => {
+    setAddingStudent(true);
+    try {
+      const snap = await getDocs(query(
+        collection(db, STUDENTS_COLLECTION), where('cohort', '==', 'Ilorin'), where('status', '==', 'paid')
+      ));
+      const missing = [...new Set(snap.docs.map((d) => d.data().fullName))].filter((n) => !students.includes(n));
+      await Promise.all(missing.map((name) => addDoc(collection(db, ATTENDANCE_STUDENTS), { name, cohort: 'Ilorin' })));
+      await loadStudents();
+      alert(`${missing.length} new student(s) added from the paid Ilorin registrations.`);
+    } catch (err) {
+      console.error(err);
+      alert('Import failed. Check your connection and try again.');
+    } finally {
+      setAddingStudent(false);
+    }
+  };
+
   // ── Add student ───────────────────────────────────────────────────────────
   const addStudent = async () => {
     const name = addStudentName.trim();
     if (!name || students.includes(name)) return;
     setAddingStudent(true);
     try {
-      await addDoc(collection(db, 'attendance_students'), { name, cohort: 'Ilorin' });
+      await addDoc(collection(db, ATTENDANCE_STUDENTS), { name, cohort: 'Ilorin' });
       setStudents((prev) => [...prev, name].sort());
       setAddStudentName('');
       setShowAddStudent(false);
@@ -166,7 +169,7 @@ const AttendanceAdminTab = () => {
     if (!window.confirm(`Remove "${name}" from the student list?`)) return;
     try {
       const snap = await getDocs(
-        query(collection(db, 'attendance_students'), where('name', '==', name))
+        query(collection(db, ATTENDANCE_STUDENTS), where('name', '==', name))
       );
       await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
       setStudents((prev) => prev.filter((s) => s !== name));
@@ -211,7 +214,7 @@ const AttendanceAdminTab = () => {
 
   // ── Attendance count helpers ──────────────────────────────────────────────
   const dayCount = (date) => Object.keys(records[date] || {}).length;
-  const studentTotal = (name) => TRAINING_DAYS.filter((d) => records[d]?.[name]).length;
+  const studentTotal = (name) => ATTENDANCE_DAYS.filter((d) => records[d]?.[name]).length;
 
   if (loading) {
     return (
@@ -240,7 +243,7 @@ const AttendanceAdminTab = () => {
         </div>
 
         <div className="divide-y divide-white/[0.04]">
-          {TRAINING_DAYS.map((date) => {
+          {ATTENDANCE_DAYS.map((date) => {
             const w = windows[date];
             const present = dayCount(date);
             return (
@@ -288,10 +291,17 @@ const AttendanceAdminTab = () => {
             </div>
             <div>
               <p className="text-white font-bold text-sm">Attendance Register</p>
-              <p className="text-slate-500 text-xs">Ilorin Cohort · July 19–25, 2026 · Click any cell to toggle</p>
+              <p className="text-slate-500 text-xs">Ilorin Cohort · {findCohort('Ilorin').dates} · Click any cell to toggle</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={importRegistered}
+              disabled={addingStudent}
+              className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+            >
+              <Download size={12} /> Import Registered
+            </button>
             <button
               onClick={() => setShowAddStudent(true)}
               className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
@@ -313,7 +323,7 @@ const AttendanceAdminTab = () => {
               <tr>
                 <th className="px-4 py-3 text-left font-semibold sticky left-0 bg-slate-950 w-12">#</th>
                 <th className="px-4 py-3 text-left font-semibold sticky left-12 bg-slate-950 min-w-[200px]">Name</th>
-                {TRAINING_DAYS.map((date) => (
+                {ATTENDANCE_DAYS.map((date) => (
                   <th key={date} className="px-3 py-3 text-center font-semibold whitespace-nowrap min-w-[90px]">
                     <div>{dayLabel(date).split(' ')[0]}</div>
                     <div className="text-slate-600 font-normal">{dayLabel(date).split(' ').slice(1).join(' ')}</div>
@@ -328,7 +338,7 @@ const AttendanceAdminTab = () => {
                 <tr key={name} className="hover:bg-white/[0.02] transition-colors group">
                   <td className="px-4 py-3 text-slate-500 font-mono text-xs sticky left-0 bg-slate-900 group-hover:bg-slate-900/80 w-12">{idx + 1}</td>
                   <td className="px-4 py-3 text-white font-medium text-xs sticky left-12 bg-slate-900 group-hover:bg-slate-900/80">{name}</td>
-                  {TRAINING_DAYS.map((date) => {
+                  {ATTENDANCE_DAYS.map((date) => {
                     const rec = records[date]?.[name];
                     return (
                       <td key={date} className="px-3 py-3 text-center">
@@ -372,8 +382,8 @@ const AttendanceAdminTab = () => {
               ))}
               {students.length === 0 && (
                 <tr>
-                  <td colSpan={TRAINING_DAYS.length + 3} className="px-4 py-12 text-center text-slate-500 text-sm">
-                    No students found.
+                  <td colSpan={ATTENDANCE_DAYS.length + 3} className="px-4 py-12 text-center text-slate-500 text-sm">
+                    No students yet. Click Import Registered to add the paid Ilorin registrations.
                   </td>
                 </tr>
               )}
@@ -383,7 +393,7 @@ const AttendanceAdminTab = () => {
               <tr>
                 <td className="px-4 py-3 sticky left-0 bg-slate-950/60" />
                 <td className="px-4 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider sticky left-12 bg-slate-950/60">Total Present</td>
-                {TRAINING_DAYS.map((date) => (
+                {ATTENDANCE_DAYS.map((date) => (
                   <td key={date} className="px-3 py-3 text-center">
                     <span className="text-white font-black text-xs">{dayCount(date)}</span>
                     <span className="text-slate-600 text-xs">/{students.length}</span>

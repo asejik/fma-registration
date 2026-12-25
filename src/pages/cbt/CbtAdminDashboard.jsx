@@ -4,6 +4,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../../services/firebase';
 import { collection, getDocs, query, orderBy, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import AttendanceAdminTab from '../../components/AttendanceAdminTab';
+import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, COHORTS } from '../../data/cohorts';
 import {
   Users,
   Search,
@@ -126,8 +127,6 @@ function exportPDF(data) {
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────
-const COHORTS = ['All', 'Lagos', 'Ilorin', 'UK'];
-
 const TABS = [
   { id: 'cbt', label: 'CBT Results', icon: <Users size={14} /> },
   { id: 'attendance', label: 'Attendance', icon: <ClipboardList size={14} /> },
@@ -165,7 +164,7 @@ const CbtAdminDashboard = () => {
     
     const fetchResults = async () => {
       try {
-        const q = query(collection(db, 'cbt_results'), orderBy('submittedAt', 'desc'));
+        const q = query(collection(db, CBT_RESULTS), orderBy('submittedAt', 'desc'));
         const snap = await getDocs(q);
         setResults(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (err) {
@@ -230,14 +229,14 @@ const CbtAdminDashboard = () => {
       setDeleteModal(prev => ({ ...prev, loading: true }));
       const uid = result.uid || result.id;
       
-      await deleteDoc(doc(db, 'cbt_results', uid));
-      await updateDoc(doc(db, 'cbt_users', uid), {
+      await deleteDoc(doc(db, CBT_RESULTS, uid));
+      await updateDoc(doc(db, CBT_USERS, uid), {
         hasTakenExam: false,
         lastScore: null
       });
 
       try {
-          await deleteDoc(doc(db, 'cbt_progress', uid));
+          await deleteDoc(doc(db, CBT_PROGRESS, uid));
       } catch (e) { /* ignore */ }
 
       setResults(prev => prev.filter(r => (r.uid || r.id) !== uid));
@@ -397,7 +396,8 @@ const CbtAdminDashboard = () => {
               onChange={(e) => setCohortFilter(e.target.value)}
               className="bg-slate-950 border border-white/[0.06] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
             >
-              {COHORTS.map((c) => <option key={c} value={c}>{c === 'All' ? 'All Cohorts' : c}</option>)}
+              <option value="All">All Cohorts</option>
+              {COHORTS.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
             </select>
           </div>
 
@@ -448,6 +448,7 @@ const CbtAdminDashboard = () => {
                         <span className={`text-xs font-bold px-2 py-1 rounded-md ${
                           r.cohort === 'Lagos' ? 'bg-blue-500/15 text-blue-300' :
                           r.cohort === 'UK' ? 'bg-red-500/15 text-red-300' :
+                          r.cohort === 'Abuja' ? 'bg-emerald-500/15 text-emerald-300' :
                           'bg-purple-500/15 text-purple-300'
                         }`}>
                           {r.cohort || '-'}
@@ -529,7 +530,7 @@ const CbtAdminDashboard = () => {
               <h2 className="text-2xl font-black text-white mb-2 tracking-tight">Are you sure?</h2>
               <p className="text-slate-400 text-sm leading-relaxed mb-8">
                 You are about to delete the result for <span className="text-white font-bold">{deleteModal.result?.fullName}</span>. 
-                This will reset their exam status and allow them to <span className="text-red-400 font-bold underline decoration-red-500/30">retake the test</span> immediately.
+                This will reset their exam status and allow them to <span className="text-red-400 font-bold underline decoration-red-500/30">retake the test</span>, but only on their cohort's exam day.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 w-full">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COHORTS, findCohort, registrationStatus } from '../src/data/cohorts.js';
+import { ATTENDANCE_DAYS, COHORTS, examStatus, findCohort, registrationStatus } from '../src/data/cohorts.js';
 import { toStudent } from '../api/paystack-webhook.js';
 
 const at = (iso) => Date.parse(iso);
@@ -36,4 +36,18 @@ test('only a full payment in the right currency counts as paid', (t) => {
   assert.equal(toStudent({ ...payment, currency: 'GHS' }).status, 'review');
   assert.equal(toStudent({ ...payment, metadata: { ...payment.metadata, cohort: 'Nowhere' } }).status, 'review');
   assert.equal(toStudent({ ...payment, metadata: { ...payment.metadata, cohort: COHORTS[3].name } }).status, 'review');
+});
+
+test('the exam can only be started on the exam day, Nigerian time', () => {
+  const cohort = findCohort('Lagos');
+  assert.equal(examStatus(cohort, at('2027-03-12T23:59:59+01:00')), 'upcoming');
+  assert.equal(examStatus(cohort, at('2027-03-13T00:00:00+01:00')), 'open');
+  assert.equal(examStatus(cohort, at('2027-03-13T23:59:59+01:00')), 'open');
+  assert.equal(examStatus(cohort, at('2027-03-14T00:00:00+01:00')), 'closed');
+});
+
+test('Ilorin attendance runs from the first training day to the exam day', () => {
+  const ilorin = findCohort('Ilorin');
+  assert.equal(ATTENDANCE_DAYS[0], ilorin.startsAt.slice(0, 10));
+  assert.equal(ATTENDANCE_DAYS.at(-1), ilorin.examDate);
 });

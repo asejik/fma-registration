@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
+import { CBT_USERS, STUDENTS_COLLECTION, examStatus, findCohort } from '../../data/cohorts';
 import {
   BookOpen,
   Clock,
@@ -22,11 +23,19 @@ const RULES = [
   { icon: '💡', text: 'Unanswered questions at the end will count as incorrect.' },
 ];
 
+const NOTICES = {
+  upcoming: { title: 'Exam Not Open Yet' },
+  closed: { title: 'Examination Window Closed', text: 'The exam for this cohort has ended. New attempts are no longer accepted.' },
+  unregistered: { title: 'No 2027 Registration Found', text: 'There is no paid 2027 registration for this email address.' },
+  failed: { title: 'Could Not Load Your Details', text: 'Please check your connection and reload this page.' },
+};
+
 const CbtWelcomePage = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
@@ -37,15 +46,19 @@ const CbtWelcomePage = () => {
       setUser(u);
 
       try {
-        let profileDoc = await getDoc(doc(db, 'cbt_users', u.uid));
+        let profileDoc = await getDoc(doc(db, CBT_USERS, u.uid));
         let data = profileDoc.exists() ? profileDoc.data() : null;
 
-        // Auto-recovery: If cbt_users profile is missing, try to rebuild from students collection
+        // Auto-recovery: If cbt_users profile is missing, try to rebuild from the 2027 registrations
         if (!data) {
           console.warn('CBT: Profile missing for UID:', u.uid, '. Attempting auto-recovery...');
           const email = (u.email || '').toLowerCase().trim();
           if (email) {
-            const q = query(collection(db, 'students'), where('email', '==', email));
+            const q = query(
+              collection(db, STUDENTS_COLLECTION),
+              where('email', '==', email),
+              where('status', '==', 'paid')
+            );
             const snap = await getDocs(q);
             if (!snap.empty) {
               const sData = snap.docs[0].data();
@@ -53,12 +66,12 @@ const CbtWelcomePage = () => {
                 uid: u.uid,
                 fullName: sData.fullName || u.displayName || 'Participant',
                 email: email,
-                cohort: sData.cohort || 'Ilorin',
+                cohort: sData.cohort,
                 activated: true,
                 createdAt: new Date().toISOString(),
                 hasTakenExam: false,
               };
-              await setDoc(doc(db, 'cbt_users', u.uid), data, { merge: true });
+              await setDoc(doc(db, CBT_USERS, u.uid), data, { merge: true });
             }
           }
         }
@@ -69,13 +82,10 @@ const CbtWelcomePage = () => {
             navigate('/cbt/results-submitted');
             return;
           }
-        } else {
-          // If still no profile found, redirect to activation page
-          navigate('/cbt/activate');
-          return;
         }
       } catch (err) {
         console.error('Failed to load profile', err);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -95,6 +105,9 @@ const CbtWelcomePage = () => {
       </div>
     );
   }
+
+  const cohort = findCohort(profile?.cohort);
+  const status = loadFailed ? 'failed' : cohort ? examStatus(cohort) : 'unregistered';
 
   const firstName = (profile?.fullName || user?.displayName || 'Participant').split(' ')[0];
   const hour = new Date().getHours();
@@ -178,19 +191,30 @@ const CbtWelcomePage = () => {
           </div>
         </div>
 
-        {/* Closed Portal Banner */}
-        <div className="w-full bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-center space-y-3 shadow-xl">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-500/20 text-red-400 mb-1">
-            <Lock size={24} />
+        {status === 'open' ? (
+          <button
+            onClick={() => navigate('/cbt/exam')}
+            className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-black text-lg py-5 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-indigo-900/50 group"
+          >
+            Click to Start Exam
+            <ChevronRight size={22} className="group-hover:translate-x-1 transition-transform" />
+          </button>
+        ) : (
+          <div className="w-full bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-center space-y-3 shadow-xl">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-500/20 text-red-400 mb-1">
+              <Lock size={24} />
+            </div>
+            <h3 className="text-xl font-black text-white">{NOTICES[status].title}</h3>
+            <p className="text-slate-300 text-sm leading-relaxed max-w-md mx-auto">
+              {status === 'upcoming'
+                ? `The ${cohort.name} exam opens on ${new Date(cohort.examDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, for that day only.`
+                : NOTICES[status].text}
+            </p>
+            <p className="text-slate-500 text-xs pt-1">
+              If you need help, please contact the academy administration.
+            </p>
           </div>
-          <h3 className="text-xl font-black text-white">Examination Window Closed</h3>
-          <p className="text-slate-300 text-sm leading-relaxed max-w-md mx-auto">
-            The official CBT examination period for this cohort has ended. New exam attempts are no longer being accepted.
-          </p>
-          <p className="text-slate-500 text-xs pt-1">
-            If you missed the exam or experienced technical issues, please contact the academy administration.
-          </p>
-        </div>
+        )}
 
         <p className="text-center text-xs text-slate-600 mt-5">
           Freedom Ministry Academy &copy; {new Date().getFullYear()}

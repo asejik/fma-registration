@@ -3,7 +3,7 @@ import {
   collection, query, where, getDocs, addDoc, onSnapshot, doc,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
-import { ILORIN_STUDENTS } from '../data/attendanceStudents';
+import { ATTENDANCE_DAYS, ATTENDANCE_STUDENTS, findCohort } from '../data/cohorts';
 import { MapPin, Clock, CheckCircle2, AlertTriangle, Loader2, ChevronDown } from 'lucide-react';
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -11,17 +11,6 @@ const ACADEMY_LAT = 8.481150148398003;
 const ACADEMY_LNG = 4.613082508134742;
 const ALLOWED_RADIUS_M = 100;
 const COHORT = 'Ilorin';
-
-// Training days: July 19–25 2026
-const TRAINING_DAYS = [
-  '2026-07-19',
-  '2026-07-20',
-  '2026-07-21',
-  '2026-07-22',
-  '2026-07-23',
-  '2026-07-24',
-  '2026-07-25',
-];
 
 // ── Haversine distance (meters) ────────────────────────────────────────────
 function haversineDistance(lat1, lng1, lat2, lng2) {
@@ -63,14 +52,14 @@ function formatDateDisplay(dateStr) {
 // ── Component ──────────────────────────────────────────────────────────────
 const AttendancePage = () => {
   const today = getTodayWAT();
-  const isTrainingDay = TRAINING_DAYS.includes(today);
+  const isTrainingDay = ATTENDANCE_DAYS.includes(today);
 
   // Window data from Firestore (real-time)
   const [window_, setWindow_] = useState(null); // { openTime, closeTime, isEnabled }
   const [windowLoading, setWindowLoading] = useState(true);
 
-  // Student list from Firestore (falls back to seed list)
-  const [students, setStudents] = useState(ILORIN_STUDENTS);
+  // Student list from Firestore
+  const [students, setStudents] = useState([]);
 
   // Form state
   const [selectedName, setSelectedName] = useState('');
@@ -113,17 +102,16 @@ const AttendancePage = () => {
     return () => unsub();
   }, [today]);
 
-  // ── Load student list from Firestore (falls back to seed) ────────────────
+  // ── Load student list from Firestore ────────────────────────────────────
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const snap = await getDocs(collection(db, 'attendance_students'));
-        if (!snap.empty) {
-          const names = snap.docs.map((d) => d.data().name).filter(Boolean).sort();
-          setStudents(names);
-        }
-      } catch {
-        // silently use seed list
+        const snap = await getDocs(collection(db, ATTENDANCE_STUDENTS));
+        setStudents(snap.docs.map((d) => d.data().name).filter(Boolean).sort());
+      } catch (err) {
+        console.error('Student list error:', err);
+        setStatus('error');
+        setErrorMsg('Could not load the list of names. Please check your connection and reload this page.');
       }
     };
     fetchStudents();
@@ -275,7 +263,7 @@ const AttendancePage = () => {
         <div className="text-center mb-8">
           <img src="/favicon.png" alt="FMA" className="h-14 w-14 rounded-2xl object-cover mx-auto mb-4 shadow-lg" />
           <h1 className="text-2xl font-black text-white tracking-tight">Daily Attendance</h1>
-          <p className="text-slate-500 text-sm mt-1">Freedom Ministry Academy · Ilorin 2026</p>
+          <p className="text-slate-500 text-sm mt-1">Freedom Ministry Academy · Ilorin 2027</p>
           <p className="text-slate-600 text-xs mt-1 font-mono">{formatDateDisplay(today)}</p>
         </div>
 
@@ -289,7 +277,7 @@ const AttendancePage = () => {
           <StatusPanel
             icon={<Clock size={36} className="text-slate-500" />}
             title="No Training Today"
-            subtitle="Attendance is only available on July 19–25, 2026."
+            subtitle={`Attendance is only available on ${findCohort(COHORT).dates}.`}
             color="slate"
           />
         ) : windowStatus === 'no-window' ? (

@@ -25,6 +25,10 @@ service cloud.firestore {
         && isShortText('address') && isShortText('city') && isShortText('maritalStatus')
         && isShortText('occupation') && isShortText('dateString');
       allow read, update, delete: if isAdmin();
+      // The exam portal looks up the signed-in student's own paid registration.
+      allow read: if request.auth != null
+        && resource.data.email == request.auth.token.email
+        && resource.data.status == 'paid';
 
       function isShortText(field) {
         return request.resource.data[field] is string
@@ -35,17 +39,25 @@ service cloud.firestore {
 
     // ── 2026 Registrations ────────────────────────────────────────────
     match /students/{docId} {
-      // Allow anybody to register (create a record)
-      allow create: if true;
-      
-      // Allow authenticated users to read/update (necessary for activation flow)
-      // This is slightly less restrictive than email-matching but much more robust
-      allow read, update: if isAdmin() || request.auth != null;
+      allow read, write: if isAdmin();
+    }
 
+    // ── 2027 CBT ──────────────────────────────────────────────────────
+    match /cbt_results_2027/{uid} {
+      // No update: a submitted score is final.
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow delete: if isAdmin();
+    }
+    match /cbt_users_2027/{uid} {
+      allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+    }
+    match /cbt_progress_2027/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
       allow delete: if isAdmin();
     }
 
-    // ── CBT Results ──────────────────────────────────────────────────
+    // ── 2026 CBT Results ─────────────────────────────────────────────
     // GOAL: Prevent students from seeing others' scores or changing their own.
     match /cbt_results/{uid} {
       // User can create their OWN result, but only if they are logged in
@@ -61,12 +73,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ── CBT User Profiles ─────────────────────────────────────────────
+    // ── 2026 CBT User Profiles ────────────────────────────────────────
     match /cbt_users/{uid} {
       allow read, write: if isAdmin() || (request.auth != null && request.auth.uid == uid);
     }
     
-    // ── CBT Exam Progress ─────────────────────────────────────────────
+    // ── 2026 CBT Exam Progress ────────────────────────────────────────
     match /cbt_progress/{uid} {
       // Temporary progress during the exam is private to the student
       allow read, write: if request.auth != null && request.auth.uid == uid;
@@ -99,9 +111,12 @@ service cloud.firestore {
 
     // ── Attendance Students ───────────────────────────────────────────
     // Form reads the list (no auth); admin manages the list.
-    match /attendance_students/{docId} {
+    match /attendance_students_2027/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+    match /attendance_students/{docId} {
+      allow read, write: if isAdmin();
     }
   }
 }
