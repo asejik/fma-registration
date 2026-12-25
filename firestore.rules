@@ -7,6 +7,33 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'admin@fma.com';
     }
 
+    // ── 2027 Registrations ────────────────────────────────────────────
+    // Paystack registrations are written by api/paystack-webhook.js, which
+    // bypasses these rules. The public can only submit a pending UK one.
+    match /students_2027/{docId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'address', 'city', 'maritalStatus',
+          'occupation', 'cohort', 'paymentReference', 'amountPaid', 'status',
+          'currency', 'dateString', 'registeredAt'])
+        && request.resource.data.cohort == 'UK'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.currency == 'GBP'
+        && request.resource.data.paymentReference == 'PENDING_TRANSFER'
+        && request.resource.data.amountPaid is number
+        && request.resource.data.registeredAt == request.time
+        && isShortText('fullName') && isShortText('email') && isShortText('phone')
+        && isShortText('address') && isShortText('city') && isShortText('maritalStatus')
+        && isShortText('occupation') && isShortText('dateString');
+      allow read, update, delete: if isAdmin();
+
+      function isShortText(field) {
+        return request.resource.data[field] is string
+          && request.resource.data[field].size() > 0
+          && request.resource.data[field].size() <= 300;
+      }
+    }
+
+    // ── 2026 Registrations ────────────────────────────────────────────
     match /students/{docId} {
       // Allow anybody to register (create a record)
       allow create: if true;

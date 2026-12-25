@@ -1,4 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { COHORTS } from '../data/cohorts';
+
+// shortcut: always counts to the first cohort, move to the next one after Lagos starts
+const cohort = COHORTS[0];
 
 const Countdown = () => {
   const [timeLeft, setTimeLeft] = useState({
@@ -9,8 +13,7 @@ const Countdown = () => {
   });
 
   useEffect(() => {
-    // Target Date: Ilorin Cohort Start
-    const targetDate = new Date("2026-07-19T09:00:00").getTime();
+    const targetDate = new Date(cohort.startsAt).getTime();
 
     const calculateTimeLeft = () => {
       const now = new Date().getTime();
@@ -53,7 +56,7 @@ const Countdown = () => {
         {/* Label: Horizontal on Mobile, Vertical on Desktop (No Rotation) */}
         <div className="w-full md:w-auto text-center mb-4 md:mb-0 md:mr-6">
             <span className="text-slate-300 font-bold tracking-widest text-sm md:[writing-mode:vertical-rl] block">
-                ILORIN COHORT STARTS IN
+                {cohort.name.toUpperCase()} COHORT STARTS IN
             </span>
         </div>
 

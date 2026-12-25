@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, Home, Mail, Copy, Globe } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import { findCohort, formatMoney } from '../data/cohorts';
 
 const UKSuccessPage = () => {
+  const { price, currency } = findCohort('UK');
   const handleCopy = (text) => {
     navigator.clipboard.writeText(text);
     // alert("Copied to clipboard!");
@@ -28,7 +30,7 @@ const UKSuccessPage = () => {
           </h1>
 
           <p className="text-slate-300 mb-8 text-center leading-relaxed">
-            Please complete your UK registration by making a payment of <strong className="text-white">£20</strong> to the account below.
+            Please complete your UK registration by making a payment of <strong className="text-white">{price ? formatMoney(price, currency) : 'the registration fee'}</strong> to the account below.
           </p>
 
           {/* BANK DETAILS CARD */}

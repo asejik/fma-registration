@@ -1,0 +1,25 @@
+// Shared by the site and api/paystack-webhook.js, so keep this file free of browser and Vite code.
+export const STUDENTS_COLLECTION = 'students_2027';
+export const PAYSTACK_SUBACCOUNT = 'ACCT_cpxpivjkswnoekf';
+
+export const REGISTRATION_OPENS = 'January 4';
+const OPENS_AT = Date.parse('2027-01-04T00:00:00+01:00');
+
+// In date order. `name` is also the value stored on student records.
+// A cohort cannot open while `price` is null. With no `closesAt`, it closes when it starts.
+export const COHORTS = [
+  { name: 'Lagos', dates: 'March 7th - 13th, 2027', schedule: 'Sun - Sat (9am - 6pm)', startsAt: '2027-03-07T09:00:00+01:00', closesAt: null, currency: 'NGN', price: null },
+  { name: 'UK', dates: 'May 3rd - 8th, 2027', schedule: 'Mon - Sat (9am - 4pm)', startsAt: '2027-05-03T09:00:00+01:00', closesAt: null, currency: 'GBP', price: null },
+  { name: 'Ilorin', dates: 'July 25th - 31st, 2027', schedule: 'Sunday - Saturday', startsAt: '2027-07-25T09:00:00+01:00', closesAt: null, currency: 'NGN', price: null },
+  { name: 'Abuja', dates: 'October 10th - 15th, 2027', schedule: 'Sunday - Friday', startsAt: '2027-10-10T09:00:00+01:00', closesAt: null, currency: 'NGN', price: null },
+];
+
+export const findCohort = (name) => COHORTS.find((c) => c.name === name);
+
+export const formatMoney = (amount, currency) => `${currency === 'GBP' ? '£' : '₦'}${amount.toLocaleString()}`;
+
+// 'upcoming' | 'open' | 'closed'
+export const registrationStatus = (cohort, now = Date.now()) => {
+  if (now >= Date.parse(cohort.closesAt ?? cohort.startsAt)) return 'closed';
+  return cohort.price && now >= OPENS_AT ? 'open' : 'upcoming';
+};

@@ -46,7 +46,7 @@ const SuccessPage = () => {
       </div>
 
       <footer className="py-6 text-center text-slate-600 text-xs relative z-10">
-        <p>&copy; 2026 Freedom Ministry Academy.</p>
+        <p>&copy; {new Date().getFullYear()} Freedom Ministry Academy.</p>
       </footer>
     </div>
   );

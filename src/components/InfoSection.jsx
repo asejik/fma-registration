@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { MapPin, Calendar, Clock, ArrowRight, X, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { COHORTS, REGISTRATION_OPENS, registrationStatus } from '../data/cohorts';
+
+const CARD_STYLES = {
+  Lagos: { gradient: 'from-orange-500 to-pink-600', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', icon: 'text-orange-400' },
+  UK: { gradient: 'from-red-600 to-blue-800', badge: 'bg-red-500/20 text-red-400 border-red-500/30', icon: 'text-red-400' },
+  Ilorin: { gradient: 'from-cyan-400 to-blue-600', badge: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', icon: 'text-cyan-400' },
+  Abuja: { gradient: 'from-emerald-400 to-green-700', badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', icon: 'text-emerald-400' },
+};
 
 const InfoSection = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // AUTOMATED CLOSURE SCRIPT
-  const isLagosClosed = new Date() > new Date('2026-02-27T23:59:59+01:00');
-  const isUKClosed = new Date() > new Date('2026-04-29T23:59:59+01:00');
-  const isIlorinClosed = new Date() > new Date('2026-07-13T01:00:00+01:00');
-  const allRegistrationsClosed = isLagosClosed && isUKClosed && isIlorinClosed;
 
   // The Full Text
   const fullText = (
@@ -72,181 +74,71 @@ const InfoSection = () => {
         </div>
 
         {/* 2. The Cohort Cards */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-8">
+          {COHORTS.map((cohort, i) => {
+            const style = CARD_STYLES[cohort.name];
+            const status = registrationStatus(cohort);
+            return (
+              <div key={cohort.name} className={`group relative p-1 rounded-3xl bg-gradient-to-br ${style.gradient} hover:scale-[1.02] transition-transform duration-300`}>
+                <div className={`absolute inset-0 bg-gradient-to-br ${style.gradient} blur-xl opacity-20 group-hover:opacity-40 transition-opacity`} />
 
-          {/* Card 1: Lagos */}
-          <div className="group relative p-1 rounded-3xl bg-gradient-to-br from-orange-500 to-pink-600 hover:scale-[1.02] transition-transform duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-orange-500 to-pink-600 blur-xl opacity-20 group-hover:opacity-40 transition-opacity" />
-
-            <div className="relative h-full bg-slate-900/90 backdrop-blur-xl rounded-[22px] p-8 border border-white/10 overflow-hidden flex flex-col">
-              <div className="absolute top-0 right-0 p-6 opacity-10">
-                <MapPin size={100} />
-              </div>
-
-              <div className="inline-block self-start px-4 py-1 rounded-full bg-orange-500/20 text-orange-400 text-xs font-bold tracking-widest mb-6 border border-orange-500/30">
-                COHORT 01
-              </div>
-
-              <h4 className="text-3xl font-black text-white mb-8">LAGOS</h4>
-
-              <div className="space-y-4 mb-8 flex-grow">
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-orange-400 shrink-0">
-                    <Calendar size={20} />
+                <div className="relative h-full bg-slate-900/90 backdrop-blur-xl rounded-[22px] p-8 border border-white/10 overflow-hidden flex flex-col">
+                  <div className="absolute top-0 right-0 p-6 opacity-10">
+                    <MapPin size={100} />
                   </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Dates</p>
-                    <p className="font-semibold">March 2nd - 7th, 2026</p>
+
+                  <div className={`inline-block self-start px-4 py-1 rounded-full text-xs font-bold tracking-widest mb-6 border ${style.badge}`}>
+                    COHORT 0{i + 1}
                   </div>
-                </div>
 
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-orange-400 shrink-0">
-                    <Clock size={20} />
+                  <h4 className="text-3xl font-black text-white mb-8 uppercase">{cohort.name}</h4>
+
+                  <div className="space-y-4 mb-8 flex-grow">
+                    <div className="flex items-center gap-4 text-slate-200">
+                      <div className={`w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center shrink-0 ${style.icon}`}>
+                        <Calendar size={20} />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500 uppercase font-bold">Dates</p>
+                        <p className="font-semibold">{cohort.dates}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-slate-200">
+                      <div className={`w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center shrink-0 ${style.icon}`}>
+                        <Clock size={20} />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-500 uppercase font-bold">Schedule</p>
+                        <p className="font-semibold">{cohort.schedule}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Schedule</p>
-                    <p className="font-semibold">Mon - Sat (9am - 6pm)</p>
-                  </div>
-                </div>
-              </div>
 
-              {/* DYNAMIC TIME-BASED RENDER */}
-              {!isLagosClosed ? (
-                <Link
-                  to="/register?cohort=Lagos"
-                  className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-orange-400 font-bold text-sm uppercase tracking-wide group-hover:gap-4 transition-all cursor-pointer hover:bg-white/5 rounded-b-xl"
-                >
-                  Register for Lagos <ArrowRight size={16} />
-                </Link>
-              ) : (
-                <div className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-slate-500 font-bold text-sm uppercase tracking-wide cursor-not-allowed">
-                  Registration Closed
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: Ilorin */}
-          <div className="group relative p-1 rounded-3xl bg-gradient-to-br from-cyan-400 to-blue-600 hover:scale-[1.02] transition-transform duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-400 to-blue-600 blur-xl opacity-20 group-hover:opacity-40 transition-opacity" />
-
-            <div className="relative h-full bg-slate-900/90 backdrop-blur-xl rounded-[22px] p-8 border border-white/10 overflow-hidden flex flex-col">
-              <div className="absolute top-0 right-0 p-6 opacity-10">
-                <MapPin size={100} />
-              </div>
-
-              <div className="inline-block self-start px-4 py-1 rounded-full bg-cyan-500/20 text-cyan-400 text-xs font-bold tracking-widest mb-6 border border-cyan-500/30">
-                COHORT 02
-              </div>
-
-              <h4 className="text-3xl font-black text-white mb-8">ILORIN</h4>
-
-              <div className="space-y-4 mb-8 flex-grow">
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-cyan-400 shrink-0">
-                    <Calendar size={20} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Dates</p>
-                    <p className="font-semibold">July 19th - 25th, 2026</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-cyan-400 shrink-0">
-                    <Clock size={20} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Schedule</p>
-                    <p className="font-semibold">Sunday - Saturday</p>
-                  </div>
+                  {status === 'open' ? (
+                    <Link
+                      to={`/register?cohort=${cohort.name}`}
+                      className={`w-full pt-8 border-t border-white/10 flex items-center gap-2 font-bold text-sm uppercase tracking-wide group-hover:gap-4 transition-all hover:bg-white/5 rounded-b-xl ${style.icon}`}
+                    >
+                      Register for {cohort.name} <ArrowRight size={16} />
+                    </Link>
+                  ) : (
+                    <div className={`w-full pt-8 border-t border-white/10 font-bold text-sm uppercase tracking-wide ${status === 'closed' ? 'text-slate-500' : style.icon}`}>
+                      {status === 'closed' ? 'Registration Closed' : `Registration opens ${REGISTRATION_OPENS}`}
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {/* DYNAMIC TIME-BASED RENDER */}
-              {!isIlorinClosed ? (
-                <Link
-                  to="/register?cohort=Ilorin"
-                  className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-cyan-400 font-bold text-sm uppercase tracking-wide group-hover:gap-4 transition-all cursor-pointer hover:bg-white/5 rounded-b-xl"
-                >
-                  Register for Ilorin <ArrowRight size={16} />
-                </Link>
-              ) : (
-                <div className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-slate-500 font-bold text-sm uppercase tracking-wide cursor-not-allowed">
-                  Registration Closed
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 3: United Kingdom */}
-          <div className="group relative p-1 rounded-3xl bg-gradient-to-br from-red-600 to-blue-800 hover:scale-[1.02] transition-transform duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-blue-800 blur-xl opacity-20 group-hover:opacity-40 transition-opacity" />
-
-            <div className="relative h-full bg-slate-900/90 backdrop-blur-xl rounded-[22px] p-8 border border-white/10 overflow-hidden flex flex-col">
-              <div className="absolute top-0 right-0 p-6 opacity-10">
-                <MapPin size={100} />
-              </div>
-
-              <div className="inline-block self-start px-4 py-1 rounded-full bg-red-500/20 text-red-400 text-xs font-bold tracking-widest mb-6 border border-red-500/30">
-                COHORT 03
-              </div>
-
-              <h4 className="text-3xl font-black text-white mb-8">UNITED KINGDOM</h4>
-
-              <div className="space-y-4 mb-8 flex-grow">
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-red-400 shrink-0">
-                    <Calendar size={20} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Dates</p>
-                    <p className="font-semibold">May 4th - 9th, 2026</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-slate-200">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-red-400 shrink-0">
-                    <Clock size={20} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase font-bold">Schedule</p>
-                    <p className="font-semibold">Mon - Sat (9am - 4pm)</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* DYNAMIC TIME-BASED RENDER */}
-              {!isUKClosed ? (
-                <Link
-                  to="/register?cohort=UK"
-                  className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-red-400 font-bold text-sm uppercase tracking-wide group-hover:gap-4 transition-all cursor-pointer hover:bg-white/5 rounded-b-xl"
-                >
-                  Register for UK <ArrowRight size={16} />
-                </Link>
-              ) : (
-                <div className="w-full pt-8 border-t border-white/10 flex items-center gap-2 text-slate-500 font-bold text-sm uppercase tracking-wide cursor-not-allowed">
-                  Registration Closed
-                </div>
-              )}
-            </div>
-          </div>
-
+            );
+          })}
         </div>
       </div>
 
       {/* Enquiry Section */}
       <div className="mt-16 pt-6 border-t border-white/10 flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-500">
-        {allRegistrationsClosed ? (
-          <p className="text-slate-400 text-sm mb-2 font-medium tracking-wide">
-            Registration is now closed for all cohorts. For general enquiries:
-          </p>
-        ) : (
-          <p className="text-slate-400 text-sm mb-2 font-medium tracking-wide">
-            Have questions? Call for enquiries:
-          </p>
-        )}
+        <p className="text-slate-400 text-sm mb-2 font-medium tracking-wide">
+          Have questions? Call for enquiries:
+        </p>
         <a
           href="tel:+2347032566946"
           className="group flex items-center gap-3 px-6 py-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-blue-500/50 transition-all duration-300"

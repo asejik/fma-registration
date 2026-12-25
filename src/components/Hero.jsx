@@ -3,6 +3,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade } from 'swiper/modules';
 import Countdown from './Countdown';
 import { Link } from 'react-router-dom';
+import { COHORTS, REGISTRATION_OPENS, registrationStatus } from '../data/cohorts';
 
 // Import Swiper styles
 import 'swiper/css';
@@ -14,24 +15,19 @@ import hero2 from '../assets/images/hero2.jpg';
 import hero3 from '../assets/images/hero3.jpg';
 
 const Hero = () => {
-  // AUTOMATED CLOSURE SCRIPT
-  const isIlorinClosed = new Date() > new Date('2026-07-13T01:00:00+01:00');
-  const allRegistrationsClosed =
-    new Date() > new Date('2026-02-27T23:59:59+01:00') &&
-    new Date() > new Date('2026-04-29T23:59:59+01:00') &&
-    isIlorinClosed;
+  const statuses = COHORTS.map((c) => registrationStatus(c));
   const slides = [
     {
       id: 1,
-      image: hero1, // Use the imported variable, NOT a string
-      title: "POTENTIAL BECOMES PURPOSE",
-      subtitle: "Join the next generation of Kingdom leaders."
+      image: hero2, // Use the imported variable, NOT a string
+      title: "2027 COHORTS",
+      subtitle: "Lagos in March. UK in May. Ilorin in July. Abuja in October."
     },
     {
       id: 2,
-      image: hero2,
-      title: "ILORIN 2026",
-      subtitle: "Join the next cohort of Kingdom leaders. Register now."
+      image: hero1,
+      title: "POTENTIAL BECOMES PURPOSE",
+      subtitle: "Join the next generation of Kingdom leaders."
     },
     {
       id: 3,
@@ -84,17 +80,17 @@ const Hero = () => {
                 </div>
 
                 <div className="flex gap-4">
-                  {allRegistrationsClosed ? (
-                    <span className="bg-slate-700/60 border border-white/10 text-slate-400 px-8 py-4 rounded-full font-bold text-lg cursor-not-allowed select-none">
-                      Registration Closed
-                    </span>
-                  ) : (
+                  {statuses.includes('open') ? (
                     <Link
                       to="/register"
                       className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-full font-bold text-lg transition-all shadow-[0_0_20px_rgba(37,99,235,0.5)] hover:shadow-[0_0_30px_rgba(37,99,235,0.7)]"
                     >
                       Register Now
                     </Link>
+                  ) : (
+                    <span className="bg-blue-600 text-white px-8 py-4 rounded-full font-bold text-lg shadow-[0_0_20px_rgba(37,99,235,0.5)]">
+                      {statuses.includes('upcoming') ? `Registration opens ${REGISTRATION_OPENS}` : 'Registration Closed'}
+                    </span>
                   )}
                 </div>
               </div>

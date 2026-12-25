@@ -1,116 +1,90 @@
 import crypto from 'crypto';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { PAYSTACK_SUBACCOUNT, STUDENTS_COLLECTION, findCohort } from '../src/data/cohorts.js';
 
+const STUDENT_FIELDS = ['fullName', 'email', 'phone', 'address', 'city', 'maritalStatus', 'occupation', 'cohort'];
+
+// The amount is set in the browser, so check it here before calling a student paid.
+export function toStudent({ metadata, reference, amount, currency, paid_at }) {
+  const cohort = findCohort(metadata.cohort);
+  const paidInFull = Boolean(cohort?.price) && currency === cohort.currency && amount >= cohort.price * 100;
+
+  return {
+    ...Object.fromEntries(STUDENT_FIELDS.map((key) => [key, String(metadata[key] ?? '')])),
+    paymentReference: reference,
+    amountPaid: amount / 100,
+    status: paidInFull ? 'paid' : 'review',
+    currency,
+    dateString: paid_at,
+  };
+}
+
+function getDb() {
+  const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+  return getFirestore(app);
+}
+
+// The only writer of Paystack registrations. Any 500 makes Paystack send the event again.
 export default async function handler(req, res) {
-  // Paystack sends a POST request
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
-  // Verify the event is from Paystack
   const secret = process.env.PAYSTACK_SECRET_KEY;
-  const signature = req.headers['x-paystack-signature'];
-
-  if (!signature) {
-    return res.status(401).json({ message: 'No signature provided' });
+  if (!secret) {
+    console.error('Webhook: PAYSTACK_SECRET_KEY not set');
+    return res.status(500).json({ message: 'Webhook not configured' });
   }
 
-  // If secret is set in environment, verify the signature for security
-  if (secret) {
-    const hash = crypto
-      .createHmac('sha512', secret)
-      .update(JSON.stringify(req.body))
-      .digest('hex');
-
-    if (hash !== signature) {
-      console.error('Webhook: Invalid signature');
-      return res.status(401).json({ message: 'Invalid signature' });
-    }
-  } else {
-    console.warn('Webhook: PAYSTACK_SECRET_KEY not set. Signature verification skipped.');
+  const hash = crypto.createHmac('sha512', secret).update(JSON.stringify(req.body)).digest('hex');
+  if (hash !== req.headers['x-paystack-signature']) {
+    console.error('Webhook: Invalid signature');
+    return res.status(401).json({ message: 'Invalid signature' });
   }
 
-  const event = req.body;
-
-  // We only care about successful charges
-  if (event.event === 'charge.success') {
-    const data = event.data;
-    const metadata = data.metadata;
-    const reference = data.reference;
-
-    // SECURITY: Only process payments belonging to the FMA subaccount
-    // This ensures other church payments on the same Paystack account are ignored
-    const FMA_SUBACCOUNT = "ACCT_cpxpivjkswnoekf";
-    const paymentSubaccount = data.subaccount?.subaccount_code || data.subaccount;
-    
-    if (paymentSubaccount !== FMA_SUBACCOUNT) {
-        console.log(`Webhook: Ignoring payment for subaccount ${paymentSubaccount}`);
-        return res.status(200).json({ message: 'Ignored (Different Subaccount)' });
-    }
-
-    // Check if we have the metadata we need
-    if (!metadata || !metadata.email) {
-      console.error('Webhook: Received success but no student metadata found.');
-      return res.status(200).json({ message: 'Success (but no metadata)' });
-    }
-
-    // Map the data to our internal registration format
-    const registrationData = {
-      ...metadata,
-      paymentReference: reference,
-      amountPaid: data.amount / 100,
-      status: 'paid',
-      currency: data.currency,
-      paidAt: data.paid_at,
-      dateString: new Date().toISOString()
-    };
-
-    try {
-      const results = [];
-
-      // 1. Forward to Google Apps Script (Spreadsheet + Email)
-      const googleScriptUrl = process.env.VITE_REGISTRATION_SHEET_URL;
-      if (googleScriptUrl) {
-        const googleRes = await fetch(googleScriptUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(registrationData)
-        });
-        results.push(`Google Script: ${googleRes.status}`);
-      }
-
-      // 2. Save to Firestore via REST API
-      const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
-      if (projectId) {
-        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/students/${reference}`;
-        
-        // Construct Firestore REST fields
-        const fields = {};
-        Object.keys(registrationData).forEach(key => {
-            const val = registrationData[key];
-            if (val !== undefined && val !== null) {
-              fields[key] = { stringValue: String(val) };
-            }
-        });
-        
-        // Add timestamp as a string for simplicity in REST API
-        fields['registeredAt_webhook'] = { stringValue: new Date().toISOString() };
-
-        const firestoreRes = await fetch(firestoreUrl, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fields })
-        });
-        results.push(`Firestore: ${firestoreRes.status}`);
-      }
-
-      console.log(`Webhook: Successfully processed payment for ${metadata.email}`);
-      return res.status(200).json({ message: 'Success', results });
-    } catch (error) {
-      console.error('Webhook: Processing error:', error);
-      return res.status(500).json({ message: 'Internal Server Error' });
-    }
+  const { event, data } = req.body;
+  if (event !== 'charge.success') {
+    return res.status(200).json({ message: 'Event received' });
   }
 
-  // Acknowledge other events (like charge.failed) but take no action
-  return res.status(200).json({ message: 'Event received' });
+  // The Paystack account is shared with other church payments. Only handle FMA's.
+  const subaccount = data.subaccount?.subaccount_code || data.subaccount;
+  if (subaccount !== PAYSTACK_SUBACCOUNT) {
+    return res.status(200).json({ message: 'Ignored (Different Subaccount)' });
+  }
+
+  if (!data.metadata?.email) {
+    console.error(`Webhook: Payment ${data.reference} has no student details`);
+    return res.status(200).json({ message: 'Success (but no metadata)' });
+  }
+
+  try {
+    const ref = getDb().collection(STUDENTS_COLLECTION).doc(data.reference);
+    const existing = await ref.get();
+    if (existing.data()?.processed) {
+      return res.status(200).json({ message: 'Already processed' });
+    }
+
+    const student = toStudent(data);
+    await ref.set({ ...student, registeredAt: new Date(data.paid_at) });
+
+    if (student.status === 'paid') {
+      // The Google Apps Script adds the spreadsheet row and sends the welcome email.
+      const sheetRes = await fetch(process.env.VITE_REGISTRATION_SHEET_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(student),
+      });
+      if (!sheetRes.ok) throw new Error(`Google Script returned ${sheetRes.status}`);
+    } else {
+      console.error(`Webhook: Payment ${data.reference} needs review (${data.amount} ${data.currency})`);
+    }
+
+    await ref.update({ processed: true });
+    return res.status(200).json({ message: 'Success' });
+  } catch (error) {
+    console.error(`Webhook: Failed to process ${data.reference}:`, error);
+    return res.status(500).json({ message: 'Internal Server Error' });
+  }
 }

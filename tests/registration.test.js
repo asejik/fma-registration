@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COHORTS, findCohort, registrationStatus } from '../src/data/cohorts.js';
+import { toStudent } from '../api/paystack-webhook.js';
+
+const at = (iso) => Date.parse(iso);
+const lagos = { ...findCohort('Lagos'), price: 1000, closesAt: '2027-02-26T23:59:59+01:00' };
+
+test('a cohort opens on January 4 Nigerian time and closes on its closing date', () => {
+  assert.equal(registrationStatus(lagos, at('2027-01-03T23:59:59+01:00')), 'upcoming');
+  assert.equal(registrationStatus(lagos, at('2027-01-04T00:00:00+01:00')), 'open');
+  assert.equal(registrationStatus(lagos, at('2027-02-26T23:59:59+01:00')), 'closed');
+});
+
+test('a cohort without a price never opens', () => {
+  assert.equal(registrationStatus({ ...lagos, price: null }, at('2027-01-10T00:00:00+01:00')), 'upcoming');
+});
+
+test('without a closing date, registration closes when the cohort starts', () => {
+  const cohort = { ...lagos, closesAt: null };
+  assert.equal(registrationStatus(cohort, at('2027-03-07T08:59:59+01:00')), 'open');
+  assert.equal(registrationStatus(cohort, at(cohort.startsAt)), 'closed');
+});
+
+test('only a full payment in the right currency counts as paid', (t) => {
+  const cohort = findCohort('Lagos');
+  const original = cohort.price;
+  cohort.price = 1000;
+  t.after(() => { cohort.price = original; });
+
+  const payment = { reference: 'ref1', amount: 100000, currency: 'NGN', paid_at: '2027-01-05T10:00:00.000Z', metadata: { email: 'a@b.com', cohort: 'Lagos', status: 'paid', referrer: 'x' } };
+  assert.equal(toStudent(payment).status, 'paid');
+  assert.equal(toStudent(payment).amountPaid, 1000);
+  assert.equal(toStudent(payment).referrer, undefined);
+  assert.equal(toStudent({ ...payment, amount: 99999 }).status, 'review');
+  assert.equal(toStudent({ ...payment, currency: 'GHS' }).status, 'review');
+  assert.equal(toStudent({ ...payment, metadata: { ...payment.metadata, cohort: 'Nowhere' } }).status, 'review');
+  assert.equal(toStudent({ ...payment, metadata: { ...payment.metadata, cohort: COHORTS[3].name } }).status, 'review');
+});

@@ -16,12 +16,11 @@ const Navbar = () => {
           </span>
         </div>
 
-        {/* CHANGED: Link to Register Page */}
         <Link
           to="/register"
           className="bg-white text-blue-900 px-6 py-2 rounded-full font-bold hover:bg-blue-50 transition-transform transform hover:scale-105 shadow-[0_0_15px_rgba(255,255,255,0.3)]"
         >
-          Register Now
+          Registration
         </Link>
       </div>
     </nav>
