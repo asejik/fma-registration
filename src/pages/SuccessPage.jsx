@@ -1,54 +1,37 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle, Home, ArrowRight } from 'lucide-react';
+import HallPage, { PhotoHeader } from '../components/HallPage';
+import Lamp, { LampGradients } from '../components/Lamp';
 import Navbar from '../components/Navbar';
 
 const SuccessPage = () => {
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
-      <Navbar />
+    <HallPage>
+      <PhotoHeader><Navbar /></PhotoHeader>
 
-      <div className="flex-grow flex items-center justify-center px-4 relative overflow-hidden">
-        {/* Confetti / Glow Effects */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-green-500/10 blur-[120px] rounded-full pointer-events-none" />
+      <main className="flex items-center justify-between gap-6 px-side pb-16 lg:gap-20">
+        <div>
+          <h1 className="font-display text-[clamp(2.5rem,6vw,6rem)] leading-[1.06] text-balance">YOU ARE IN!</h1>
+          <p className="mt-4 max-w-[62ch] text-xl">Payment successful. Your seat at Freedom Ministry Academy has been secured.</p>
 
-        <div className="relative z-10 max-w-lg w-full bg-slate-900/50 backdrop-blur-xl border border-green-500/30 rounded-3xl p-10 text-center shadow-2xl animate-fade-in-up">
-
-          <div className="w-24 h-24 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-8 shadow-[0_0_30px_rgba(34,197,94,0.3)]">
-            <CheckCircle size={48} className="text-green-400" />
-          </div>
-
-          <h1 className="text-4xl font-black text-white mb-4 tracking-tight">
-            YOU ARE IN!
-          </h1>
-
-          <p className="text-lg text-slate-300 mb-8 leading-relaxed">
-            Payment successful. Your seat at Freedom Ministry Academy has been secured.
+          <h2 className="mt-10 font-display text-2xl text-lamp">Next Steps:</h2>
+          <p className="mt-2 max-w-[62ch]">
+            We have sent a confirmation email to your inbox. It contains your receipt and further instructions.
           </p>
 
-          <div className="bg-slate-950/50 rounded-xl p-6 mb-8 border border-white/5">
-            <p className="text-sm text-slate-400 mb-2">Next Steps:</p>
-            <p className="text-white font-medium">
-              We have sent a confirmation email to your inbox. It contains your receipt and further instructions.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <Link
-              to="/"
-              className="w-full bg-white text-slate-900 font-bold py-4 rounded-xl hover:bg-slate-200 transition-colors flex justify-center items-center gap-2"
-            >
-              <Home size={18} /> Back to Home
-            </Link>
-          </div>
-
+          <Link to="/" className="mt-10 inline-flex min-h-13 items-center border border-dim px-6 font-semibold transition-transform active:scale-[.97]">
+            Back to Home
+          </Link>
         </div>
-      </div>
 
-      <footer className="py-6 text-center text-slate-600 text-xs relative z-10">
+        <LampGradients />
+        <div className="hidden w-44 shrink-0 sm:block lg:mr-[8vw]"><Lamp on className="h-72 lg:h-96" /></div>
+      </main>
+
+      <footer className="px-side pb-10 text-base text-dim">
         <p>&copy; {new Date().getFullYear()} Freedom Ministry Academy.</p>
       </footer>
-    </div>
+    </HallPage>
   );
 };
 

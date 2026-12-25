@@ -32,10 +32,11 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 - Lamp light means "selected" or "status".
 
 ## Typography
-- Marcellus for headings, cohort names, dates and countdown numbers. It has one weight, so never make it bold.
+- Marcellus for headings, cohort names, dates and countdown numbers. It has one weight, so never make it bold. Its zero looks like the letter O, so account numbers, codes and references use Source Sans 3.
 - Body text is 18px or larger. Labels are 16px or larger. Lines stay under about 65 characters.
 
 ## Spacing & layout
+- `src/components/HallPage.jsx` gives every page its background, text styles and focus outline. `PhotoHeader` is the photo at the top of all pages except the home page.
 - Text is aligned left. Only the four lamps are centered, each in its own column.
 - Side space is `clamp(1.25rem, 5vw, 5rem)`. Sections have 72 to 80px above and below.
 - Design at 360px first. Two columns start at 1024px.

@@ -1,105 +1,78 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle, Home, Mail, Copy, Globe } from 'lucide-react';
+import { Copy } from 'lucide-react';
+import HallPage, { PhotoHeader } from '../components/HallPage';
 import Navbar from '../components/Navbar';
 import { findCohort, formatMoney } from '../data/cohorts';
 
-const UKSuccessPage = () => {
-  const { price, currency } = findCohort('UK');
-  const handleCopy = (text) => {
-    navigator.clipboard.writeText(text);
-    // alert("Copied to clipboard!");
+const Detail = ({ label, value, copyable }) => {
+  const [message, setMessage] = useState('');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage('Copied');
+    } catch {
+      setMessage('Copy failed');
+    }
+    setTimeout(() => setMessage(''), 2000);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
-      <Navbar />
-
-      <div className="flex-grow flex items-center justify-center px-4 py-12 relative overflow-hidden">
-        {/* UK Theme Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-red-600/10 blur-[120px] rounded-full pointer-events-none" />
-
-        <div className="relative z-10 max-w-xl w-full bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-3xl p-8 md:p-10 shadow-2xl animate-fade-in-up">
-
-          <div className="w-20 h-20 bg-gradient-to-br from-red-600 to-blue-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(220,38,38,0.3)]">
-            <Globe size={40} className="text-white" />
-          </div>
-
-          <h1 className="text-3xl font-black text-white mb-2 text-center tracking-tight">
-            APPLICATION RECEIVED
-          </h1>
-
-          <p className="text-slate-300 mb-8 text-center leading-relaxed">
-            Please complete your UK registration by making a payment of <strong className="text-white">{price ? formatMoney(price, currency) : 'the registration fee'}</strong> to the account below.
-          </p>
-
-          {/* BANK DETAILS CARD */}
-          <div className="bg-slate-950 border border-white/10 rounded-xl pt-16 pb-6 px-6 mb-8 relative group hover:border-blue-500/30 transition-colors overflow-hidden">
-            <div className="absolute top-0 right-0 p-3 bg-gradient-to-r from-red-600 to-blue-800 text-white text-xs font-bold rounded-bl-2xl shadow-lg">
-              CLC UK ACCOUNT
-            </div>
-
-            <div className="space-y-5 text-sm">
-              {/* NEW: Account Name */}
-              <div className="flex justify-between items-center border-b border-white/5 pb-3">
-                <span className="text-slate-400 font-medium uppercase tracking-wider text-xs">Account Name</span>
-                <span className="text-white font-bold text-base text-right">Citizens of Light Church</span>
-              </div>
-
-              <div className="flex justify-between items-center border-b border-white/5 pb-3">
-                <span className="text-slate-400 font-medium uppercase tracking-wider text-xs">Bank Name</span>
-                <span className="text-white font-bold text-base">Metro Bank</span>
-              </div>
-              <div className="flex justify-between items-center border-b border-white/5 pb-3">
-                <span className="text-slate-400 font-medium uppercase tracking-wider text-xs">Account No</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-white font-mono font-bold text-xl tracking-widest">53556809</span>
-                  <button onClick={() => handleCopy('53556809')} className="p-2 hover:bg-white/10 rounded-lg transition-colors group/btn">
-                    <Copy size={16} className="text-slate-400 group-hover/btn:text-blue-400 transition-colors"/>
-                  </button>
-                </div>
-              </div>
-              <div className="flex justify-between items-center border-b border-white/5 pb-3">
-                <span className="text-slate-400 font-medium uppercase tracking-wider text-xs">Sort Code</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-white font-mono font-bold text-xl tracking-widest">230580</span>
-                  <button onClick={() => handleCopy('230580')} className="p-2 hover:bg-white/10 rounded-lg transition-colors group/btn">
-                    <Copy size={16} className="text-slate-400 group-hover/btn:text-blue-400 transition-colors"/>
-                  </button>
-                </div>
-              </div>
-              <div className="flex justify-between items-center pt-2">
-                <span className="text-slate-400 font-medium uppercase tracking-wider text-xs">Reference</span>
-                <span className="bg-yellow-500/20 text-yellow-500 px-3 py-1 rounded-md font-mono font-bold border border-yellow-500/30">"FMA"</span>
-              </div>
-            </div>
-          </div>
-
-          {/* INSTRUCTIONS */}
-          <div className="bg-blue-900/20 rounded-xl p-6 mb-8 border border-blue-500/30 flex gap-4 items-start">
-            <div className="p-3 bg-blue-500/20 rounded-full shrink-0">
-                <Mail size={20} className="text-blue-400" />
-            </div>
-            <div>
-                <h4 className="text-white font-bold mb-2">
-                Final Step: Confirmation
-                </h4>
-                <p className="text-slate-300 text-sm leading-relaxed">
-                After transfer, email <strong className="text-white underlineDecoration-blue-500">fmaunitedkingdom@gmail.com</strong> with the <u>Account Name</u> used for the transfer. We will reply to confirm your seat.
-                </p>
-            </div>
-          </div>
-
-          <Link
-            to="/"
-            className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold py-4 rounded-xl transition-all flex justify-center items-center gap-2 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Home size={18} /> Back to Home
-          </Link>
-
-        </div>
-      </div>
+    <div className="border-t border-dim/30 py-4">
+      <dt className="text-base text-dim">{label}</dt>
+      <dd className="flex min-h-11 items-center gap-3 text-2xl text-white">
+        {value}
+        {copyable && (
+          <>
+            <button type="button" onClick={handleCopy} aria-label={`Copy ${label}`} className="grid size-11 cursor-pointer place-items-center text-dim hover:text-lamp">
+              <Copy size={22} aria-hidden="true" />
+            </button>
+            <span role="status" className="text-base text-lamp">{message}</span>
+          </>
+        )}
+      </dd>
     </div>
+  );
+};
+
+const UKSuccessPage = () => {
+  const { price, currency } = findCohort('UK');
+
+  return (
+    <HallPage>
+      <PhotoHeader><Navbar /></PhotoHeader>
+
+      <main className="grid gap-10 px-side pb-20">
+        <div>
+          <h1 className="font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.06] text-balance">APPLICATION RECEIVED</h1>
+          <p className="mt-4 max-w-[62ch] text-xl">
+            Please complete your UK registration by making a payment of <strong className="font-semibold text-white">{price ? formatMoney(price, currency) : 'the registration fee'}</strong> to the account below.
+          </p>
+        </div>
+
+        <section aria-labelledby="account" className="bg-wall px-5 pt-6 pb-2 sm:px-8">
+          <h2 id="account" className="mb-4 font-display text-2xl text-lamp">CLC UK ACCOUNT</h2>
+          <dl className="grid sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
+            <Detail label="Account Name" value="Citizens of Light Church" />
+            <Detail label="Bank Name" value="Metro Bank" />
+            <Detail label="Account No" value="53556809" copyable />
+            <Detail label="Sort Code" value="230580" copyable />
+            <Detail label="Reference" value={'"FMA"'} />
+          </dl>
+        </section>
+
+        <div>
+          <h2 className="font-display text-2xl text-lamp">Final Step: Confirmation</h2>
+          <p className="mt-2 max-w-[62ch]">
+            After transfer, email <a href="mailto:fmaunitedkingdom@gmail.com" className="font-semibold break-words text-white underline decoration-lamp underline-offset-4">fmaunitedkingdom@gmail.com</a> with the <u>Account Name</u> used for the transfer. We will reply to confirm your seat.
+          </p>
+          <Link to="/" className="mt-10 inline-flex min-h-13 items-center border border-dim px-6 font-semibold transition-transform active:scale-[.97]">
+            Back to Home
+          </Link>
+        </div>
+      </main>
+    </HallPage>
   );
 };
 

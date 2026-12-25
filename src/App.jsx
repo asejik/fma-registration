@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import React, { useLayoutEffect } from 'react';
+import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 
 // IMPORT YOUR PAGES
 import LandingPage from './pages/LandingPage';
@@ -19,6 +19,14 @@ import CbtAdminDashboard from './pages/cbt/CbtAdminDashboard';
 import CbtAdminLoginPage from './pages/cbt/CbtAdminLoginPage';
 
 function App() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // A new page starts at the top. For Back and Forward (POP), the browser restores the position.
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
   return (
     <Routes>
       {/* ── Main Site ────────────────────────────────────────────────── */}

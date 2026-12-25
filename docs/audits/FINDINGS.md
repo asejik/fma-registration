@@ -6,9 +6,9 @@ Every audit adds its findings here, and every fix marks them FIXED. Rows are nev
 |----|-------|----------|-----------------------|--------|-------|--------|-------|
 | P09-01 | Exam submission and UK registration wait forever, without a message, when the connection drops | HIGH | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | `ConnectionNotice.jsx`, used by the exam, UK registration and also attendance, which had the same fault. Tested offline, with a stalled connection, and after reconnecting. |
 | P09-02 | Admin pages show zero registrations or results when the data could not be loaded | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
-| P09-03 | UK bank details appear once, and the copy buttons give no sign that they worked | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-03 | UK bank details appear once, and the copy buttons give no sign that they worked | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Partly fixed 2026-12-25: the copy buttons show "Copied" or "Copy failed". Still open: nothing tells people to save the page, and everyone uses the reference "FMA". Both change the texts, so they wait for the owner. |
 | P09-04 | On a phone the admin cannot see payment status without scrolling sideways, and attendance rows overlap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
-| P09-05 | "YOU ARE IN!" appears before the payment is confirmed, and for anyone who opens the address | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-05 | "YOU ARE IN!" appears before the payment is confirmed, and for anyone who opens the address | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Page rebuilt in Hall 2026-12-25 with the 2026 wording kept. The fix is a change of wording, so it waits for the owner. |
 | P09-06 | Registration form has no visible labels and no autofill hints | MEDIUM | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Page rebuilt in Hall: visible labels, autofill hints, cohort first, errors on the page. Not changed, waiting for the owner because they change the texts: no choice for widowed or divorced people, and no hint for the phone format. Typed answers are still lost on refresh. |
 | P09-07 | Home page: the main blue "button" cannot be clicked, and slide text overlaps at every change | MEDIUM | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Home page rebuilt without the slideshow. A button appears only when it can be used. Tested at 320, 360, 820 and 1366px. |
 | P09-08 | Text contrast is too low on 12 of 20 screens at phone size | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
@@ -24,7 +24,7 @@ Every audit adds its findings here, and every fix marks them FIXED. Rows are nev
 | P09-18 | [MISSING] No automatic test of registering, paying, or taking the exam | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-19 | The site looks generic, and like four different sites | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Direction "Hall" chosen, rules in `docs/DESIGN.md`. Home page done, other pages remain. |
 | P09-20 | Remove-student button cannot be seen on a phone or tablet, and other controls are too small to tap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
-| P09-21 | Layout faults on phones: UK email runs out of its box, success icon sits under the menu bar | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-21 | Layout faults on phones: UK email runs out of its box, success icon sits under the menu bar | LOW | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Both pages rebuilt in Hall. Tested at 320, 360, 820 and 1366px. |
 | P09-22 | Logo lettering is black on black on the exam, attendance and admin pages | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-23 | Two admin areas with no link between them, and no logout on one | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-24 | [MISSING] No privacy page, although the site collects personal details and location | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |

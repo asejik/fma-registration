@@ -9,8 +9,8 @@ import {
   findCohort, formatMoney, registrationStatus,
 } from '../data/cohorts';
 import ConnectionNotice from '../components/ConnectionNotice';
+import HallPage, { PhotoHeader } from '../components/HallPage';
 import Lamp, { LampGradients } from '../components/Lamp';
-import hall from '../assets/images/hall.webp';
 import logo from '../assets/images/fma-logo.webp';
 
 const FIELD = 'min-h-13 w-full border border-dim bg-wall px-4 text-lg text-white scheme-dark';
@@ -116,7 +116,7 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-svh bg-night font-body text-lg text-cream antialiased [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-lamp">
+    <HallPage>
 
       {isSaving && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-night px-side text-center">
@@ -130,16 +130,14 @@ const RegisterPage = () => {
 
       {/* inert: Enter must not send the form a second time from behind the saving screen. */}
       <div inert={isSaving}>
-        <header className="relative h-60 lg:h-80">
-          <img src={hall} alt="" className="size-full object-cover object-[50%_78%]" />
-          <div className="absolute inset-0 bg-linear-to-b from-night/80 via-night/20 to-night" />
+        <PhotoHeader>
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-side py-3">
             <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-semibold hover:text-lamp">
               <ArrowLeft size={20} aria-hidden="true" /> Back to Home
             </Link>
             <img src={logo} alt="FMA Logo" width="57" height="60" className="h-15 w-auto" />
           </div>
-        </header>
+        </PhotoHeader>
 
         <main className="px-side pb-20">
           <h1 className="font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.06] text-balance">STUDENT REGISTRATION</h1>
@@ -228,7 +226,7 @@ const RegisterPage = () => {
           )}
         </main>
       </div>
-    </div>
+    </HallPage>
   );
 };
 
