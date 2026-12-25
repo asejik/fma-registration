@@ -1,1 +1,17 @@
+@import "@fontsource/marcellus/400.css";
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/600.css";
 @import "tailwindcss";
+
+/* The rules for using these are in docs/DESIGN.md. */
+@theme {
+  --font-display: Marcellus, serif;
+  --font-body: "Source Sans 3", sans-serif;
+  --color-night: #14100d;
+  --color-wall: #1d1813;
+  --color-cream: #f4ede4;
+  --color-dim: #b5a797;
+  --color-lamp: #ffdf9e;
+  --color-brand: #cc0014;
+  --spacing-side: clamp(1.25rem, 5vw, 5rem);
+}

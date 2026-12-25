@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ATTENDANCE_DAYS, COHORTS, examStatus, findCohort, registrationStatus } from '../src/data/cohorts.js';
+import { ATTENDANCE_DAYS, COHORTS, examStatus, findCohort, nextCohort, registrationStatus } from '../src/data/cohorts.js';
 import { toStudent } from '../api/paystack-webhook.js';
 
 const at = (iso) => Date.parse(iso);
@@ -14,6 +14,12 @@ test('a cohort opens on January 4 Nigerian time and closes on its closing date',
 
 test('a cohort without a price never opens', () => {
   assert.equal(registrationStatus({ ...lagos, price: null }, at('2027-01-10T00:00:00+01:00')), 'upcoming');
+});
+
+test('the countdown moves to the next cohort when one starts', () => {
+  assert.equal(nextCohort(at('2027-03-07T08:59:59+01:00')).name, 'Lagos');
+  assert.equal(nextCohort(at('2027-03-07T09:00:00+01:00')).name, 'UK');
+  assert.equal(nextCohort(at('2027-12-01T00:00:00+01:00')).name, 'Abuja');
 });
 
 test('without a closing date, registration closes when the cohort starts', () => {

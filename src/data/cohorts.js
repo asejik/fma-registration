@@ -21,6 +21,9 @@ export const COHORTS = [
 
 export const findCohort = (name) => COHORTS.find((c) => c.name === name);
 
+// The cohort the countdown runs to. After the last one starts, it stays on that one.
+export const nextCohort = (now = Date.now()) => COHORTS.find((c) => Date.parse(c.startsAt) > now) ?? COHORTS.at(-1);
+
 export const formatMoney = (amount, currency) => `${currency === 'GBP' ? '£' : '₦'}${amount.toLocaleString()}`;
 
 // 'upcoming' | 'open' | 'closed'

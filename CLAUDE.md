@@ -46,6 +46,7 @@ Uses its own 2027 collections, keyed by Auth UID: `cbt_users_2027` (profile, `ha
 - **Exam day**: a new attempt can start only on the cohort's `examDate` (`examStatus()`), checked only in the browser. Deleting a result in the admin dashboard allows a retake on that day only.
 - **Exam**: scoring happens in the browser. The timer runs from an absolute deadline saved in the progress document, so throttled tabs and refreshes do not change the time left. An attempt reopened after its deadline is submitted at once with the saved answers. Interval callbacks read state through refs (`submitExamRef`, `answersRef`) to avoid submitting stale answers.
 - **Questions**: `src/data/cbtQuestions.js`. UK students do not get FMA 510 questions.
+- **Lost connection**: Firestore writes never fail while offline, they wait. Any page that waits for a write needs `ConnectionNotice`, or people see an endless spinner.
 - Changing the exam length means editing `TOTAL_TIME_SECONDS` in `CbtExamPage` and the rules text in `CbtWelcomePage`.
 
 ### Attendance (`/attendance`, and a tab in `/cbt/admin`)
@@ -72,6 +73,11 @@ The webhook also needs, in Vercel only, `PAYSTACK_SECRET_KEY` and `FIREBASE_SERV
 ## Scripts
 
 `scripts/*.mjs` are one-off admin tools run with `node scripts/<name>.mjs`. They use the client SDK with the config inlined, not `firebase-admin`, so the Firestore rules apply to them. `create-admin` and the `check-results*` scripts sign in as the admin and need `FMA_ADMIN_PASSWORD` from `.env`: `node --env-file=.env scripts/check-results.mjs`. Do not add a `VITE_` prefix to that name, because Vite can put `VITE_*` values in the public bundle. The scripts work on 2026 data. The ones that touch `students` signed out (such as `register-*`) stop working once the current rules are published, because `students` is admin only. `delete-test-accounts` is the exception to the client SDK: it uses `firebase-admin` and needs `FIREBASE_SERVICE_ACCOUNT` in `.env`.
+
+## Design and wording
+
+- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. Only the home page and `Navbar` use them so far. The other pages still have the 2026 look.
+- The owner wants the 2026 texts kept word for word. They are on `main` at `5af9505`. Never reword them or add slogans.
 
 ## Conventions (from `.cursorrules`)
 

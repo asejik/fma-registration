@@ -2,17 +2,17 @@ import React from 'react';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
 import InfoSection from '../components/InfoSection';
-// REMOVE: import RegistrationForm ...
 
 const LandingPage = () => {
   return (
-    <div className="font-sans antialiased text-slate-900 bg-slate-950 selection:bg-blue-500 selection:text-white">
+    <div className="relative min-h-svh bg-night font-body text-lg text-cream antialiased [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-lamp">
       <Navbar />
-      <Hero />
-      <InfoSection />
-      {/* REMOVED: RegistrationForm */}
+      <main>
+        <Hero />
+        <InfoSection />
+      </main>
 
-      <footer className="py-8 bg-black text-center text-slate-600 text-sm">
+      <footer className="px-side pb-10 text-base text-dim">
         <p>&copy; {new Date().getFullYear()} Freedom Ministry Academy | All rights reserved.</p>
       </footer>
     </div>
