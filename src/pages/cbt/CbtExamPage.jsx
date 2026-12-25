@@ -5,6 +5,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { getRandomQuestions } from '../../data/cbtQuestions';
 import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, examStatus, findCohort } from '../../data/cohorts';
+import ConnectionNotice from '../../components/ConnectionNotice';
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,6 +50,7 @@ const CbtExamPage = () => {
   const [timeLeft, setTimeLeft] = useState(TOTAL_TIME_SECONDS);
   const [examState, setExamState] = useState('loading'); // loading | active | submitting | submitted | closed | error
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  const [isSavingProgress, setIsSavingProgress] = useState(false);
   const startTimeRef = useRef(null);
   const timerRef = useRef(null);
   // Absolute deadline timestamp (ms). Derived from wall-clock so the timer
@@ -291,6 +293,7 @@ const CbtExamPage = () => {
     if (examState !== 'active' || !user) return;
 
     const saveProgress = async () => {
+      setIsSavingProgress(true);
       try {
         // Persist the absolute deadline so a page refresh restores the
         // correct remaining time rather than replaying a stale timeLeft value.
@@ -300,6 +303,8 @@ const CbtExamPage = () => {
         });
       } catch (e) {
         // silent fail
+      } finally {
+        setIsSavingProgress(false);
       }
     };
 
@@ -378,6 +383,9 @@ const CbtExamPage = () => {
           </p>
         </div>
         <Loader2 size={24} className="text-indigo-400 animate-spin" />
+        <ConnectionNotice saving={examState === 'submitting'}>
+          Keep this page open. Your exam will be submitted when the connection returns.
+        </ConnectionNotice>
       </div>
     );
   }
@@ -571,6 +579,10 @@ const CbtExamPage = () => {
           )}
         </div>
       </main>
+
+      <ConnectionNotice saving={isSavingProgress}>
+        Keep this page open and continue. Your answers will be saved when the connection returns.
+      </ConnectionNotice>
 
       {/* ── SUBMIT CONFIRMATION MODAL ───────────────────────────────────── */}
       {showSubmitConfirm && (

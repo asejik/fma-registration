@@ -8,6 +8,7 @@ import {
   COHORTS, PAYSTACK_SUBACCOUNT, REGISTRATION_OPENS, STUDENTS_COLLECTION,
   findCohort, formatMoney, registrationStatus,
 } from '../data/cohorts';
+import ConnectionNotice from '../components/ConnectionNotice';
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -109,6 +110,9 @@ const RegisterPage = () => {
         <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center z-[100]">
             <Loader2 size={48} className="text-blue-500 animate-spin mb-4" />
             <h3 className="text-xl font-bold text-white">Processing Registration...</h3>
+            <ConnectionNotice saving>
+              Keep this page open. Your registration will be saved when the connection returns.
+            </ConnectionNotice>
         </div>
       )}
 

@@ -4,6 +4,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { ATTENDANCE_DAYS, ATTENDANCE_STUDENTS, findCohort } from '../data/cohorts';
+import ConnectionNotice from '../components/ConnectionNotice';
 import { MapPin, Clock, CheckCircle2, AlertTriangle, Loader2, ChevronDown } from 'lucide-react';
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -455,6 +456,10 @@ const AttendancePage = () => {
           </div>
         )}
       </div>
+
+      <ConnectionNotice saving={status === 'submitting'}>
+        Keep this page open. Your attendance will be saved when the connection returns.
+      </ConnectionNotice>
     </div>
   );
 };
