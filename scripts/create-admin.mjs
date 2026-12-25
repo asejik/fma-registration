@@ -1,5 +1,5 @@
 // One-time script to create the CBT Admin user in Firebase Auth
-// Usage: node scripts/create-admin.mjs
+// Usage: node --env-file=.env scripts/create-admin.mjs
 
 import { initializeApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
@@ -17,7 +17,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const adminEmail = "admin@fma.com";
-const adminPassword = "password123";
+const adminPassword = process.env.FMA_ADMIN_PASSWORD;
+if (!adminPassword) {
+  console.error("Set FMA_ADMIN_PASSWORD in .env, then run with: node --env-file=.env <script>");
+  process.exit(1);
+}
 
 try {
   console.log(`Attempting to create admin account: ${adminEmail}...`);
