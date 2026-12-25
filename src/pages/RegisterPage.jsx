@@ -3,17 +3,30 @@ import { usePaystackPayment } from 'react-paystack';
 import { db } from '../services/firebase';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Loader2, AlertCircle, ArrowLeft, Globe } from 'lucide-react';
+import { Loader2, Lock, ArrowLeft } from 'lucide-react';
 import {
   COHORTS, PAYSTACK_SUBACCOUNT, REGISTRATION_OPENS, STUDENTS_COLLECTION,
   findCohort, formatMoney, registrationStatus,
 } from '../data/cohorts';
 import ConnectionNotice from '../components/ConnectionNotice';
+import Lamp, { LampGradients } from '../components/Lamp';
+import hall from '../assets/images/hall.webp';
+import logo from '../assets/images/fma-logo.webp';
+
+const FIELD = 'min-h-13 w-full border border-dim bg-wall px-4 text-lg text-white scheme-dark';
+
+const Field = ({ label, wide, children }) => (
+  <label className={`grid content-start gap-1.5 ${wide ? 'sm:col-span-2' : ''}`}>
+    <span>{label}</span>
+    {children}
+  </label>
+);
 
 const RegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState('');
   const payWithPaystack = usePaystackPayment({ publicKey: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY });
 
   const openCohorts = COHORTS.filter((c) => registrationStatus(c) === 'open');
@@ -32,10 +45,13 @@ const RegisterPage = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const field = (name) => ({ name, value: formData[name], onChange: handleInputChange, required: true, className: FIELD });
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError('');
     if (registrationStatus(cohort) !== 'open') {
-      alert(`Registration for ${cohort.name} is now closed.`);
+      setError(`Registration for ${cohort.name} is now closed.`);
       return;
     }
 
@@ -84,7 +100,7 @@ const RegisterPage = () => {
     } catch (error) {
       console.error(error);
       setIsSaving(false);
-      alert("Error saving registration. Please check your connection.");
+      setError('Error saving registration. Please check your connection.');
       return;
     }
 
@@ -100,125 +116,117 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 py-20 px-4 flex justify-center items-center relative overflow-hidden">
-
-      <Link to="/" className="absolute top-8 left-8 text-slate-400 hover:text-white flex items-center gap-2 transition-colors z-20">
-        <ArrowLeft size={20} /> Back to Home
-      </Link>
+    <div className="min-h-svh bg-night font-body text-lg text-cream antialiased [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-lamp">
 
       {isSaving && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center z-[100]">
-            <Loader2 size={48} className="text-blue-500 animate-spin mb-4" />
-            <h3 className="text-xl font-bold text-white">Processing Registration...</h3>
-            <ConnectionNotice saving>
-              Keep this page open. Your registration will be saved when the connection returns.
-            </ConnectionNotice>
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-night px-side text-center">
+          <Loader2 size={48} className="mb-4 animate-spin text-lamp" />
+          <p role="alert" className="font-display text-3xl">Processing Registration...</p>
+          <ConnectionNotice saving>
+            Keep this page open. Your registration will be saved when the connection returns.
+          </ConnectionNotice>
         </div>
       )}
 
-      <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none" />
-
-      <div className="relative z-10 w-full max-w-3xl bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-
-        <div className="bg-gradient-to-r from-blue-900/50 to-slate-900/50 p-8 border-b border-white/5 text-center">
-            <h1 className="text-3xl font-black text-white tracking-tight">STUDENT REGISTRATION</h1>
-            <p className="text-slate-400 mt-2">Secure your seat for the upcoming cohort.</p>
-        </div>
-
-        {!cohort ? (
-          <div className="p-10 flex flex-col items-center justify-center text-center gap-6">
-            <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center">
-              <AlertCircle size={32} className="text-slate-500" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-black text-white mb-2">{allClosed ? 'Registration is Closed' : `Registration opens ${REGISTRATION_OPENS}`}</h2>
-              <p className="text-slate-400 max-w-sm">
-                {allClosed
-                  ? 'Registration for all 2027 Freedom Ministry Academy cohorts is now closed. Thank you for your interest.'
-                  : 'Four Freedom Ministry Academy cohorts are coming in 2027: Lagos, UK, Ilorin and Abuja.'}
-              </p>
-            </div>
-            <Link to="/" className="mt-2 px-8 py-3 rounded-full bg-slate-800 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-700 transition-all font-semibold">
-              Back to Home
+      {/* inert: Enter must not send the form a second time from behind the saving screen. */}
+      <div inert={isSaving}>
+        <header className="relative h-60 lg:h-80">
+          <img src={hall} alt="" className="size-full object-cover object-[50%_78%]" />
+          <div className="absolute inset-0 bg-linear-to-b from-night/80 via-night/20 to-night" />
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-side py-3">
+            <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-semibold hover:text-lamp">
+              <ArrowLeft size={20} aria-hidden="true" /> Back to Home
             </Link>
+            <img src={logo} alt="FMA Logo" width="57" height="60" className="h-15 w-auto" />
           </div>
-        ) : (
+        </header>
 
-        <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
-            <div className="grid md:grid-cols-2 gap-4">
-                <input name="fullName" value={formData.fullName} onChange={handleInputChange} required type="text" className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="Full Name" />
-                <input name="email" value={formData.email} onChange={handleInputChange} required type="email" className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="Email Address" />
-                <input name="phone" value={formData.phone} onChange={handleInputChange} required type="tel" className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="Phone Number" />
-                <select name="maritalStatus" value={formData.maritalStatus} onChange={handleInputChange} required className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none">
+        <main className="px-side pb-20">
+          <h1 className="font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.06] text-balance">STUDENT REGISTRATION</h1>
+          <p className="mt-3 text-xl text-balance">Secure your seat for the upcoming cohort.</p>
+
+          {!cohort ? (
+            <div className="mt-12">
+              <h2 className="font-display text-3xl text-lamp">{allClosed ? 'Registration is Closed' : `Registration opens ${REGISTRATION_OPENS}`}</h2>
+              {allClosed && (
+                <p className="mt-3 max-w-[62ch]">Registration for all 2027 Freedom Ministry Academy cohorts is now closed. Thank you for your interest.</p>
+              )}
+              <Link to="/" className="mt-8 inline-flex min-h-13 items-center border border-dim px-6 font-semibold transition-transform active:scale-[.97]">
+                Back to Home
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-20">
+              <div className="lg:sticky lg:top-10 lg:self-start">
+                <LampGradients />
+                <fieldset className="grid grid-cols-4">
+                  <legend className="sr-only">Cohort</legend>
+                  {COHORTS.map((c) => {
+                    const status = registrationStatus(c);
+                    const isOpen = status === 'open';
+                    const isSelected = c === cohort;
+
+                    return (
+                      <label
+                        key={c.name}
+                        className={`group relative flex flex-col items-center pb-3 text-center transition-colors duration-250 has-focus-visible:outline-3 has-focus-visible:outline-lamp
+                          ${isSelected ? 'text-white' : 'text-dim'} ${isOpen ? 'cursor-pointer' : 'pointer-events-none'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="cohort"
+                          value={c.name}
+                          checked={isSelected}
+                          onChange={handleInputChange}
+                          className="sr-only"
+                          disabled={!isOpen}
+                        />
+                        <Lamp on={isSelected} className="h-44 lg:h-64" />
+                        <span className={`font-display text-[clamp(1.125rem,2.2vw,2rem)] leading-tight ${status === 'closed' ? 'line-through' : ''}`}>{c.name.toUpperCase()}</span>
+                        <span className="text-base leading-tight">
+                          {isOpen ? c.dates.split(' ')[0] : status === 'closed' ? 'CLOSED' : 'NOT OPEN'}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <div aria-live="polite" className="mt-6">
+                  <p className="font-display text-[clamp(1.625rem,2.6vw,2.5rem)] leading-tight">{cohort.dates}</p>
+                  <p className="mt-1">{cohort.schedule}</p>
+                </div>
+              </div>
+
+              <div className="grid content-start gap-5 sm:grid-cols-2">
+                <Field label="Full Name"><input {...field('fullName')} type="text" autoComplete="name" /></Field>
+                <Field label="Email Address"><input {...field('email')} type="email" autoComplete="email" /></Field>
+                <Field label="Phone Number"><input {...field('phone')} type="tel" autoComplete="tel" /></Field>
+                <Field label="Marital Status">
+                  <select {...field('maritalStatus')} className={`${FIELD} pl-3`}>
                     <option value="">Marital Status...</option>
                     <option value="Single">Single</option>
                     <option value="Married">Married</option>
                     <option value="Engaged">Engaged</option>
-                </select>
-            </div>
+                  </select>
+                </Field>
+                <Field label="What do you do?" wide><input {...field('occupation')} type="text" autoComplete="organization-title" /></Field>
+                <Field label="City"><input {...field('city')} type="text" autoComplete="address-level2" /></Field>
+                <Field label="Address"><input {...field('address')} type="text" autoComplete="address-line1" /></Field>
 
-            <div className="space-y-2">
-                 <input name="occupation" value={formData.occupation} onChange={handleInputChange} required type="text" className="w-full bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="What do you do?" />
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-4">
-                <input name="city" value={formData.city} onChange={handleInputChange} required type="text" className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="City" />
-                <input name="address" value={formData.address} onChange={handleInputChange} required type="text" className="bg-slate-950 border border-white/10 rounded-xl p-3 text-white focus:border-blue-500 outline-none" placeholder="Address" />
-            </div>
-
-            <fieldset className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <legend className="sr-only">Cohort</legend>
-                {COHORTS.map((c) => {
-                    const status = registrationStatus(c);
-                    const isOpen = status === 'open';
-
-                    return (
-                        <label
-                            key={c.name}
-                            className={`border rounded-xl p-4 flex flex-col items-center justify-center gap-1 transition-all focus-within:ring-2 focus-within:ring-blue-400
-                                ${!isOpen ? 'opacity-40 cursor-not-allowed bg-slate-950 border-white/5'
-                                : formData.cohort === c.name ? 'bg-blue-600/20 border-blue-500 cursor-pointer'
-                                : 'bg-slate-950 border-white/10 hover:border-white/30 cursor-pointer'}`
-                            }
-                        >
-                            <input
-                                type="radio"
-                                name="cohort"
-                                value={c.name}
-                                checked={formData.cohort === c.name}
-                                onChange={handleInputChange}
-                                className="sr-only"
-                                disabled={!isOpen}
-                            />
-                            <span className={`font-bold uppercase flex items-center gap-2 ${status === 'closed' ? 'text-slate-500 line-through' : 'text-white'}`}>
-                                {c.name === 'UK' && <Globe size={14}/>} {c.name}
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-bold text-center">
-                                {isOpen ? c.dates : status === 'closed' ? 'CLOSED' : 'COMING SOON'}
-                            </span>
-                        </label>
-                    );
-                })}
-            </fieldset>
-
-            <div className="space-y-2">
-                <button
-                    type="submit"
-                    className={`w-full bg-gradient-to-r text-white font-black text-lg py-5 rounded-xl shadow-lg transform transition-all active:scale-[0.98] flex justify-center items-center gap-3 ${
-                        isUK ? 'from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500'
-                        : 'from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500'}`}
-                >
-                    {isUK ? 'SUBMIT REGISTRATION' : 'PAY'} {formatMoney(cohort.price, cohort.currency)}
-                </button>
-                {!isUK && (
-                    <p className="text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                        <AlertCircle size={12}/> Secured by Paystack
+                <div className="mt-3 sm:col-span-2">
+                  <p role="alert" className="text-lamp not-empty:mb-4">{error}</p>
+                  <button type="submit" className="min-h-15 w-full cursor-pointer bg-brand px-6 py-2 text-xl font-semibold text-white transition-transform active:scale-[.98]">
+                    {isUK ? `SUBMIT REGISTRATION (${formatMoney(cohort.price, cohort.currency)})` : `PAY ${formatMoney(cohort.price, cohort.currency)}`}
+                  </button>
+                  {!isUK && (
+                    <p className="mt-3 flex items-center justify-center gap-2 text-base text-dim">
+                      <Lock size={16} aria-hidden="true" /> Secured by Paystack
                     </p>
-                )}
-            </div>
-
-        </form>
-        )}
+                  )}
+                </div>
+              </div>
+            </form>
+          )}
+        </main>
       </div>
     </div>
   );

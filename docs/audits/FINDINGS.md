@@ -9,7 +9,7 @@ Every audit adds its findings here, and every fix marks them FIXED. Rows are nev
 | P09-03 | UK bank details appear once, and the copy buttons give no sign that they worked | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-04 | On a phone the admin cannot see payment status without scrolling sideways, and attendance rows overlap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-05 | "YOU ARE IN!" appears before the payment is confirmed, and for anyone who opens the address | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
-| P09-06 | Registration form has no visible labels and no autofill hints | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-06 | Registration form has no visible labels and no autofill hints | MEDIUM | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Page rebuilt in Hall: visible labels, autofill hints, cohort first, errors on the page. Not changed, waiting for the owner because they change the texts: no choice for widowed or divorced people, and no hint for the phone format. Typed answers are still lost on refresh. |
 | P09-07 | Home page: the main blue "button" cannot be clicked, and slide text overlaps at every change | MEDIUM | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Home page rebuilt without the slideshow. A button appears only when it can be used. Tested at 320, 360, 820 and 1366px. |
 | P09-08 | Text contrast is too low on 12 of 20 screens at phone size | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-09 | Pop-up windows cannot be closed with Escape and let the keyboard go behind them | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Fixed on the home page (`<dialog>`). Admin pop-ups remain. |

@@ -1,31 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Lamp, { LampGradients } from './Lamp';
 import { COHORTS, REGISTRATION_OPENS, registrationStatus } from '../data/cohorts';
 import teaching from '../assets/images/teaching.webp';
 import students from '../assets/images/students.webp';
 
 const HEADING = 'font-display text-[clamp(1.875rem,4vw,3.25rem)] leading-[1.1] text-balance';
 const BUTTON = 'inline-flex min-h-13 cursor-pointer items-center px-6 font-semibold transition-transform active:scale-[.97]';
-
-// One of the hall's wall lamps: light goes up and down from a small box.
-const Lamp = ({ on }) => (
-  <svg viewBox="0 0 120 260" aria-hidden="true" className="h-[clamp(11rem,26vw,19rem)] w-full max-w-44">
-    <g className={`transition-opacity duration-250 ${on ? 'opacity-100' : 'opacity-10 group-hover:opacity-40'}`}>
-      <path d="M60 124 14 0h92z" fill="url(#lamp-up)" />
-      <path d="M60 136 14 260h92z" fill="url(#lamp-down)" />
-    </g>
-    <rect x="49" y="123" width="22" height="14" rx="2" className={on ? 'fill-lamp' : 'fill-dim/40'} />
-  </svg>
-);
-
-const LampLight = ({ id, up }) => (
-  <linearGradient id={id} x1="0" x2="0" y1={up ? 1 : 0} y2={up ? 0 : 1}>
-    <stop stopColor="var(--color-lamp)" />
-    <stop offset=".35" stopColor="#d79a4a" stopOpacity=".55" />
-    <stop offset="1" stopColor="#d79a4a" stopOpacity="0" />
-  </linearGradient>
-);
 
 const InfoSection = () => {
   const statuses = COHORTS.map((c) => registrationStatus(c));
@@ -40,13 +22,11 @@ const InfoSection = () => {
         <h2 id="cohorts" className={HEADING}>LAGOS, UK, ILORIN &amp; ABUJA 2027</h2>
         <p className="mt-3 text-xl text-balance">Four locations. One mandate. Get ready.</p>
 
-        <svg width="0" height="0" aria-hidden="true" className="absolute">
-          <defs><LampLight id="lamp-up" up /><LampLight id="lamp-down" /></defs>
-        </svg>
+        <LampGradients />
         <div role="group" aria-labelledby="cohorts" className="my-8 grid grid-cols-4">
           {COHORTS.map((c, i) => (
             <button key={c.name} type="button" aria-pressed={i === selected} onClick={() => setSelected(i)} className={`group flex cursor-pointer flex-col items-center pb-3 transition-colors duration-250 ${i === selected ? 'text-white' : 'text-dim'}`}>
-              <Lamp on={i === selected} />
+              <Lamp on={i === selected} className="h-[clamp(11rem,26vw,19rem)]" />
               <span className="font-display text-[clamp(1.125rem,3vw,2.25rem)] leading-tight">{c.name.toUpperCase()}</span>
               <span className="text-base">{c.dates.split(' ')[0]}</span>
             </button>

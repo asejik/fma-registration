@@ -43,6 +43,11 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 ## Motion
 - The chosen lamp turns on in 250ms. Buttons shrink slightly when pressed. Nothing moves by itself, except the countdown numbers.
 
+## Forms
+- Every field has its label above it, always visible. The label is the 2026 placeholder text. Fields are `wall` with a `dim` border, at least 52px high.
+- The cohort is chosen with the wall lamps (`src/components/Lamp.jsx`), before the fields.
+- Errors appear as text above the button, never in an `alert()`.
+
 ## Interaction
 - Everything that can be pressed is at least 44px high and has a visible focus outline.
 - Pop-ups use the browser's `<dialog>`, so Escape closes them and the keyboard stays inside.
