@@ -47,7 +47,7 @@ Uses its own 2027 collections, keyed by Auth UID: `cbt_users_2027` (profile, `ha
 - **Activation**: `CbtActivatePage` creates the Auth account first, because the rules require sign-in to read the registration. It deletes the account again if there is no match.
 - **Returning 2026 students** already have an Auth account, so they log in instead of activating. `CbtWelcomePage` builds a missing profile from the registration; `CbtExamPage` sends users without a profile there.
 - **Exam day**: a new attempt can start only on the cohort's `examDate` (`examStatus()`), checked only in the browser. Deleting a result in the admin dashboard allows a retake on that day only.
-- **Exam**: scoring happens in the browser. The timer runs from an absolute deadline saved in the progress document, so throttled tabs and refreshes do not change the time left. An attempt reopened after its deadline is submitted at once with the saved answers. Interval callbacks read state through refs (`submitExamRef`, `answersRef`) to avoid submitting stale answers.
+- **Exam**: scoring happens in the browser. The timer runs from an absolute deadline saved in the progress document, so throttled tabs and refreshes do not change the time left. An attempt reopened after its deadline is submitted at once with the saved answers. Interval callbacks read state through refs (`submitExamRef`, `answersRef`) to avoid submitting stale answers. If saving the result fails, the student sees a message with a Submit button that sends the same answers, and cannot go back to the questions.
 - **Questions**: `src/data/cbtQuestions.js`. UK students do not get FMA 510 questions.
 - **Lost connection**: Firestore writes never fail while offline, they wait. Any page that waits for a write needs `ConnectionNotice`, or people see an endless spinner.
 - Changing the exam length means editing `TOTAL_TIME_SECONDS` in `CbtExamPage` and the rules text in `CbtWelcomePage`.
@@ -79,7 +79,7 @@ The webhook also needs, in Vercel only, `PAYSTACK_SECRET_KEY` and `FIREBASE_SERV
 
 ## Design and wording
 
-- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. The home, registration and success pages use them, inside `HallPage`. The other pages still have the 2026 look.
+- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. The home, registration, success and student exam pages use them, inside `HallPage`. Attendance, the admin pages and `/dashboard` still have the 2026 look.
 - The owner wants the 2026 texts kept word for word. They are on `main` at `5af9505`. Never reword them or add slogans.
 
 ## Conventions (from `.cursorrules`)

@@ -24,7 +24,7 @@ const wrong = (question) => 'ABCD'[('ABCD'.indexOf(question.answer) + 1) % quest
 
 async function answer(page, question, letter) {
   const option = question.options['ABCD'.indexOf(letter)];
-  await page.getByRole('button').filter({ has: page.getByText(option, { exact: true }) }).click();
+  await page.locator('fieldset label').filter({ has: page.getByText(option, { exact: true }) }).click();
 }
 
 async function submit(page) {
@@ -83,6 +83,24 @@ test('when the time is over, the saved answers are submitted', async ({ page }) 
   await page.goto('/cbt/exam');
   await page.waitForURL('**/cbt/results-submitted');
   expect(await read(CBT_RESULTS, student.uid)).toMatchObject({ score: 1, autoSubmitted: true, answers });
+});
+
+test('when submitting fails, the student can submit the same answers again', async ({ page }) => {
+  const student = await enterPortal(page, 'Lagos');
+  const { questions } = await startExam(page, student.uid);
+  await answer(page, questions[0], questions[0].answer);
+
+  // The rules refuse a second result, so this makes the first try fail.
+  const result = db.collection(CBT_RESULTS).doc(student.uid);
+  await result.set({ score: 0 });
+  await page.locator('header').getByRole('button').click();
+  await page.getByRole('button', { name: 'Yes, Submit' }).click();
+  await expect(page.getByText('Please check your connection and tap Submit again.')).toBeVisible();
+
+  await result.delete();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.waitForURL('**/cbt/results-submitted');
+  expect(await read(CBT_RESULTS, student.uid)).toMatchObject({ score: 1, autoSubmitted: false });
 });
 
 test('UK students get no FMA 510 questions', async ({ page }) => {

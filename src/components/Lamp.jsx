@@ -12,6 +12,18 @@ const Lamp = ({ on, className }) => (
   </svg>
 );
 
+// One choice in a row of four. Put them in a <fieldset> with a <legend>.
+export const CohortLamp = ({ name, on, onChange, disabled, children }) => (
+  <label
+    className={`group relative flex flex-col items-center pb-3 text-center transition-colors duration-250 has-focus-visible:outline-3 has-focus-visible:outline-lamp
+      ${on ? 'text-white' : 'text-dim'} ${disabled ? 'pointer-events-none' : 'cursor-pointer'}`}
+  >
+    <input type="radio" name="cohort" value={name} checked={on} onChange={onChange} disabled={disabled} className="sr-only" />
+    <Lamp on={on} className="h-44 lg:h-64" />
+    {children}
+  </label>
+);
+
 const LampLight = ({ id, up }) => (
   <linearGradient id={id} x1="0" x2="0" y1={up ? 1 : 0} y2={up ? 0 : 1}>
     <stop stopColor="var(--color-lamp)" />

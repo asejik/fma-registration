@@ -9,18 +9,10 @@ import {
   findCohort, formatMoney, registrationStatus,
 } from '../data/cohorts';
 import ConnectionNotice from '../components/ConnectionNotice';
-import HallPage, { PhotoHeader } from '../components/HallPage';
-import Lamp, { LampGradients } from '../components/Lamp';
+import Field, { FIELD } from '../components/Field';
+import HallPage, { MAIN_BUTTON, PhotoHeader, QUIET_BUTTON } from '../components/HallPage';
+import { CohortLamp, LampGradients } from '../components/Lamp';
 import logo from '../assets/images/fma-logo.webp';
-
-const FIELD = 'min-h-13 w-full border border-dim bg-wall px-4 text-lg text-white scheme-dark';
-
-const Field = ({ label, wide, children }) => (
-  <label className={`grid content-start gap-1.5 ${wide ? 'sm:col-span-2' : ''}`}>
-    <span>{label}</span>
-    {children}
-  </label>
-);
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -149,7 +141,7 @@ const RegisterPage = () => {
               {allClosed && (
                 <p className="mt-3 max-w-[62ch]">Registration for all 2027 Freedom Ministry Academy cohorts is now closed. Thank you for your interest.</p>
               )}
-              <Link to="/" className="mt-8 inline-flex min-h-13 items-center border border-dim px-6 font-semibold transition-transform active:scale-[.97]">
+              <Link to="/" className={`mt-8 ${QUIET_BUTTON}`}>
                 Back to Home
               </Link>
             </div>
@@ -165,26 +157,12 @@ const RegisterPage = () => {
                     const isSelected = c === cohort;
 
                     return (
-                      <label
-                        key={c.name}
-                        className={`group relative flex flex-col items-center pb-3 text-center transition-colors duration-250 has-focus-visible:outline-3 has-focus-visible:outline-lamp
-                          ${isSelected ? 'text-white' : 'text-dim'} ${isOpen ? 'cursor-pointer' : 'pointer-events-none'}`}
-                      >
-                        <input
-                          type="radio"
-                          name="cohort"
-                          value={c.name}
-                          checked={isSelected}
-                          onChange={handleInputChange}
-                          className="sr-only"
-                          disabled={!isOpen}
-                        />
-                        <Lamp on={isSelected} className="h-44 lg:h-64" />
+                      <CohortLamp key={c.name} name={c.name} on={isSelected} onChange={handleInputChange} disabled={!isOpen}>
                         <span className={`font-display text-[clamp(1.125rem,2.2vw,2rem)] leading-tight ${status === 'closed' ? 'line-through' : ''}`}>{c.name.toUpperCase()}</span>
                         <span className="text-base leading-tight">
                           {isOpen ? c.dates.split(' ')[0] : status === 'closed' ? 'CLOSED' : 'NOT OPEN'}
                         </span>
-                      </label>
+                      </CohortLamp>
                     );
                   })}
                 </fieldset>
@@ -212,7 +190,7 @@ const RegisterPage = () => {
 
                 <div className="mt-3 sm:col-span-2">
                   <p role="alert" className="text-lamp not-empty:mb-4">{error}</p>
-                  <button type="submit" className="min-h-15 w-full cursor-pointer bg-brand px-6 py-2 text-xl font-semibold text-white transition-transform active:scale-[.98]">
+                  <button type="submit" className={`w-full ${MAIN_BUTTON}`}>
                     {isUK ? `SUBMIT REGISTRATION (${formatMoney(cohort.price, cohort.currency)})` : `PAY ${formatMoney(cohort.price, cohort.currency)}`}
                   </button>
                   {!isUK && (

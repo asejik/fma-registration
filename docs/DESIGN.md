@@ -36,8 +36,8 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 - Body text is 18px or larger. Labels are 16px or larger. Lines stay under about 65 characters.
 
 ## Spacing & layout
-- `src/components/HallPage.jsx` gives every page its background, text styles and focus outline. `PhotoHeader` is the photo at the top of all pages except the home page.
-- Text is aligned left. Only the four lamps are centered, each in its own column.
+- `src/components/HallPage.jsx` gives every page its background, text styles and focus outline. `PhotoHeader` is the photo at the top of all pages except the home page and the exam itself.
+- Text is aligned left. Only the four lamps, and pages with a single message (loading, submitting, a problem), are centered.
 - Side space is `clamp(1.25rem, 5vw, 5rem)`. Sections have 72 to 80px above and below.
 - Design at 360px first. Two columns start at 1024px.
 
@@ -48,6 +48,13 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 - Every field has its label above it, always visible. The label is the 2026 placeholder text. Fields are `wall` with a `dim` border, at least 52px high.
 - The cohort is chosen with the wall lamps (`src/components/Lamp.jsx`), before the fields.
 - Errors appear as text above the button, never in an `alert()`.
+- Fields and password fields are in `src/components/Field.jsx`. The two button styles, `MAIN_BUTTON` (red, the main action) and `QUIET_BUTTON` (outlined), are in `HallPage.jsx`.
+
+## The exam
+- No photo and nothing decorative. The time left stays on screen while scrolling, and turns lamp yellow with "LOW" in the last five minutes.
+- The chosen answer and the current question number are lamp yellow. An answered question number has a lamp line under it, so nothing depends on colour alone.
+- On phones the question comes first and the 60 numbers are below it. From 1024px they are beside it. Choosing a number returns to the top of the page.
+- On the welcome page the wall lamp is on only while the exam can be started.
 
 ## Interaction
 - Everything that can be pressed is at least 44px high and has a visible focus outline.

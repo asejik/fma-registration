@@ -31,9 +31,9 @@ const ConnectionNotice = ({ saving, children }) => {
   return (
     <div role="status" className={isVisible ? 'h-28 w-full shrink-0' : ''}>
       {isVisible && (
-        <div className="fixed inset-x-0 bottom-0 z-[110] bg-amber-300 text-slate-950 px-4 py-4 flex items-center justify-center gap-3">
+        <div className="fixed inset-x-0 bottom-0 z-[110] bg-lamp text-night px-4 py-4 flex items-center justify-center gap-3">
           <WifiOff size={24} className="shrink-0" aria-hidden="true" />
-          <p className="text-base max-w-xl">
+          <p className="max-w-xl text-left text-base">
             <strong>{isOnline ? 'We cannot reach the server.' : 'You are offline.'}</strong> {children}
           </p>
         </div>

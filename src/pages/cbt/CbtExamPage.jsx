@@ -6,16 +6,9 @@ import { auth, db } from '../../services/firebase';
 import { getRandomQuestions } from '../../data/cbtQuestions';
 import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, examStatus, findCohort } from '../../data/cohorts';
 import ConnectionNotice from '../../components/ConnectionNotice';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Send,
-  AlertTriangle,
-  Loader2,
-  CheckCircle2,
-  Lock,
-} from 'lucide-react';
+import HallPage, { MAIN_BUTTON, QUIET_BUTTON } from '../../components/HallPage';
+import { ChevronLeft, ChevronRight, Clock, Loader2 } from 'lucide-react';
+import logo from '../../assets/images/fma-logo.webp';
 
 const TOTAL_TIME_SECONDS = 25 * 60; // 25 minutes
 const TOTAL_QUESTIONS = 60;
@@ -39,6 +32,20 @@ function formatTime(secs) {
   return `${m}:${s}`;
 }
 
+// A page with one message in the middle: loading, submitting, or a problem.
+const MessagePage = ({ title, text, isBusy, children }) => (
+  <HallPage>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-side py-10 text-center">
+      {isBusy && <Loader2 size={48} className="animate-spin text-lamp" aria-hidden="true" />}
+      <div role="status">
+        {title && <h1 className="font-display text-3xl">{title}</h1>}
+        <p className="mt-2 max-w-[62ch]">{text}</p>
+      </div>
+      {children}
+    </main>
+  </HallPage>
+);
+
 // ─── Component ─────────────────────────────────────────────────────────────
 const CbtExamPage = () => {
   const navigate = useNavigate();
@@ -48,9 +55,9 @@ const CbtExamPage = () => {
   const [answers, setAnswers] = useState({}); // { questionId: 'A'|'B'|'C'|'D' }
   const [currentIdx, setCurrentIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TOTAL_TIME_SECONDS);
-  const [examState, setExamState] = useState('loading'); // loading | active | submitting | submitted | closed | error
-  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  const [examState, setExamState] = useState('loading'); // loading | active | submitting | submitted | failed | closed | error
   const [isSavingProgress, setIsSavingProgress] = useState(false);
+  const confirmRef = useRef(null);
   const startTimeRef = useRef(null);
   const timerRef = useRef(null);
   // Absolute deadline timestamp (ms). Derived from wall-clock so the timer
@@ -244,9 +251,7 @@ const CbtExamPage = () => {
         }, 1500);
       } catch (err) {
         console.error('Submit error:', err);
-        // If result write failed completely, keep user in submitting/active state with an alert
-        alert('Network connection error while submitting. Please check your connection and tap Submit again.');
-        setExamState('active');
+        setExamState('failed');
       }
     },
     [answers, questions, profile, navigate]
@@ -312,81 +317,45 @@ const CbtExamPage = () => {
     return () => clearInterval(interval);
   }, [examState, user]);
 
-  // ── Loading ───────────────────────────────────────────────────────────────
-  if (examState === 'loading') {
-    return (
-      <div className="min-h-screen bg-[#06090f] flex items-center justify-center flex-col gap-4">
-        <Loader2 size={40} className="text-indigo-400 animate-spin" />
-        <p className="text-slate-400 text-sm">Loading your exam…</p>
-      </div>
-    );
-  }
+  // ── Screens without a question ────────────────────────────────────────────
+  if (examState === 'loading') return <MessagePage isBusy text="Loading your exam…" />;
 
   if (examState === 'closed') {
     return (
-      <div className="min-h-screen bg-[#06090f] flex items-center justify-center flex-col gap-6 px-4 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-500/15 flex items-center justify-center border border-red-500/20">
-          <Lock size={32} className="text-red-400" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-black text-white mb-2">Exam Not Open</h2>
-          <p className="text-slate-400 text-sm max-w-sm mx-auto leading-relaxed">
-            The exam for your cohort can only be started on its exam day. Return to the portal to see the date.
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/cbt/welcome')}
-          className="bg-white/10 hover:bg-white/15 text-white font-bold px-6 py-3 rounded-xl text-sm transition-all border border-white/10"
-        >
-          Return to Portal
-        </button>
-      </div>
+      <MessagePage title="Exam Not Open" text="The exam for your cohort can only be started on its exam day. Return to the portal to see the date.">
+        <button type="button" onClick={() => navigate('/cbt/welcome')} className={QUIET_BUTTON}>Return to Portal</button>
+      </MessagePage>
     );
   }
 
   if (examState === 'error') {
     return (
-      <div className="min-h-screen bg-[#06090f] flex items-center justify-center flex-col gap-6 px-4 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-500/15 flex items-center justify-center border border-red-500/20">
-          <AlertTriangle size={32} className="text-red-400" />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold text-white mb-2">Connection Issue</h2>
-          <p className="text-slate-400 text-sm max-w-xs mx-auto">
-            Unable to load exam questions due to a network hiccup. Please check your connection and retry.
-          </p>
-        </div>
-        <button
-          onClick={() => window.location.reload()}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-3 rounded-xl text-sm transition-all shadow-lg shadow-indigo-900/40"
-        >
-          Retry Loading Exam
-        </button>
-      </div>
+      <MessagePage title="Connection Issue" text="Unable to load exam questions due to a network hiccup. Please check your connection and retry.">
+        <button type="button" onClick={() => window.location.reload()} className={MAIN_BUTTON}>Retry Loading Exam</button>
+      </MessagePage>
+    );
+  }
+
+  if (examState === 'failed') {
+    return (
+      <MessagePage text="Network connection error while submitting. Please check your connection and tap Submit again.">
+        <button type="button" onClick={() => submitExam(Date.now() >= deadlineRef.current)} className={MAIN_BUTTON}>Submit</button>
+      </MessagePage>
     );
   }
 
   if (examState === 'submitting' || examState === 'submitted') {
+    const isSubmitted = examState === 'submitted';
     return (
-      <div className="min-h-screen bg-[#06090f] flex items-center justify-center flex-col gap-6">
-        <div className="w-20 h-20 rounded-full bg-emerald-500/15 flex items-center justify-center">
-          <CheckCircle2 size={40} className="text-emerald-400" />
-        </div>
-        <div className="text-center">
-          <h2 className="text-2xl font-black text-white">
-            {examState === 'submitted' ? 'Exam Submitted!' : 'Submitting…'}
-          </h2>
-          <p className="text-slate-400 text-sm mt-2">
-            {examState === 'submitted'
-              ? 'Redirecting to your results…'
-              : 'Please wait, saving your answers…'}
-          </p>
-        </div>
-        <Loader2 size={24} className="text-indigo-400 animate-spin" />
-        <ConnectionNotice saving={examState === 'submitting'}>
+      <MessagePage
+        isBusy
+        title={isSubmitted ? 'Exam Submitted!' : 'Submitting…'}
+        text={isSubmitted ? 'Redirecting to your results…' : 'Please wait, saving your answers…'}
+      >
+        <ConnectionNotice saving={!isSubmitted}>
           Keep this page open. Your exam will be submitted when the connection returns.
         </ConnectionNotice>
-      </div>
+      </MessagePage>
     );
   }
 
@@ -394,189 +363,115 @@ const CbtExamPage = () => {
 
   if (!currentQ) {
     return (
-      <div className="min-h-screen bg-[#06090f] flex items-center justify-center flex-col gap-4">
-        <Loader2 size={40} className="text-indigo-400 animate-spin" />
-        <p className="text-slate-400 text-sm">Preparing questions…</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 text-xs text-indigo-400 underline"
-        >
-          Tap here if it takes too long
-        </button>
-      </div>
+      <MessagePage isBusy text="Preparing questions…">
+        <button type="button" onClick={() => window.location.reload()} className={QUIET_BUTTON}>Tap here if it takes too long</button>
+      </MessagePage>
     );
   }
 
+  // ── Exam ──────────────────────────────────────────────────────────────────
   const isWarning = timeLeft <= 300; // 5 minutes
   const answeredCount = Object.keys(answers).length;
-  const progressPct = questions.length ? ((currentIdx + 1) / questions.length) * 100 : 0;
+  const isLast = currentIdx === questions.length - 1;
+
+  const goTo = (index) => {
+    setCurrentIdx(index);
+    window.scrollTo(0, 0);
+  };
+  const askToSubmit = () => confirmRef.current.showModal();
 
   return (
-    <div className="min-h-screen bg-[#06090f] flex flex-col relative overflow-hidden">
-      {/* Subtle background */}
-      <div className={`absolute inset-0 transition-all duration-1000 pointer-events-none ${isWarning ? 'bg-red-950/20' : 'bg-indigo-950/10'}`} />
-
-      {/* ── TOP BAR ────────────────────────────────────────────────────── */}
-      <header className="relative z-20 bg-[#08090f]/90 backdrop-blur-xl border-b border-white/[0.06] px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 shrink-0">
-          <img src="/favicon.png" alt="FMA" className="h-8 w-8 rounded-lg object-cover" />
-          <div className="hidden sm:block">
-            <p className="text-white text-xs font-bold leading-tight">FMA CBT</p>
-            <p className="text-slate-500 text-[10px]">
-              {profile?.cohort} Cohort
-            </p>
-          </div>
-        </div>
-
-        {/* Timer */}
-        <div
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono font-black text-lg transition-all ${
-            isWarning
-              ? 'bg-red-500/25 border border-red-500/40 text-red-300 animate-pulse'
-              : 'bg-white/[0.05] border border-white/10 text-white'
-          }`}
-        >
-          <Clock size={16} className={isWarning ? 'text-red-400' : 'text-slate-400'} />
-          {formatTime(timeLeft)}
-          {isWarning && (
-            <span className="text-xs font-bold text-red-400 ml-1">⚠ LOW</span>
-          )}
-        </div>
-
-        {/* Progress info */}
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="text-slate-400 text-xs hidden sm:block">
-            {answeredCount}/{questions.length} answered
-          </span>
-          <button
-            onClick={() => setShowSubmitConfirm(true)}
-            className="flex items-center gap-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-600/40 text-emerald-300 text-xs font-bold px-3 py-2 rounded-lg transition-all"
-          >
-            <Send size={12} />
-            <span className="hidden sm:inline">Submit</span>
-          </button>
-        </div>
-      </header>
-
-      {/* ── PROGRESS BAR ───────────────────────────────────────────────── */}
-      <div className="relative z-10 bg-[#0a0c13] border-b border-white/[0.04]">
-        <div
-          className="h-0.5 bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      {/* ── MAIN CONTENT ───────────────────────────────────────────────── */}
-      <main className="relative z-10 flex-1 flex flex-col max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
-
-        {/* Question Navigator Dots (mini) */}
-        <div className="flex flex-wrap gap-1.5 mb-6">
-          {questions.map((q, i) => (
-            <button
-              key={q.id}
-              onClick={() => setCurrentIdx(i)}
-              title={`Question ${i + 1}`}
-              className={`w-6 h-6 rounded-md text-[10px] font-bold transition-all ${
-                i === currentIdx
-                  ? 'bg-indigo-600 text-white scale-110 shadow-md shadow-indigo-900/60'
-                  : answers[q.id]
-                  ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-600/30'
-                  : 'bg-white/[0.05] text-slate-500 border border-white/[0.06] hover:border-white/20'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-
-        {/* Question Card */}
-        <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl flex-1 flex flex-col">
-          {/* Question header */}
-          <div className="flex items-start justify-between gap-4 mb-6">
-            <div>
-              <span className="text-indigo-400 text-xs font-bold uppercase tracking-widest">
-                Question {currentIdx + 1} of {questions.length}
-              </span>
-              <span className="ml-3 text-slate-600 text-xs">{currentQ?.course}</span>
+    <HallPage>
+      <header className="sticky top-0 z-20 bg-night">
+        <div className="flex items-center justify-between gap-3 px-side py-2">
+          <div className="flex items-center gap-3 leading-tight sm:min-w-48">
+            <img src={logo} alt="FMA" width="46" height="48" className="h-12 w-auto" />
+            <div className="hidden sm:block">
+              <p className="font-semibold">FMA CBT</p>
+              <p className="text-base text-dim">{profile?.cohort} Cohort</p>
             </div>
           </div>
 
-          {/* Question text */}
-          <p className="text-white text-base sm:text-lg font-semibold leading-relaxed mb-8">
-            {currentQ?.question}
+          <p className={`flex min-h-11 items-center gap-2 px-2 text-2xl font-semibold tabular-nums ${isWarning ? 'bg-lamp text-night' : 'text-white'}`}>
+            {!isWarning && <Clock size={20} aria-hidden="true" />}
+            {formatTime(timeLeft)}
+            <span role="status" className="text-base empty:hidden">{isWarning && '⚠ LOW'}</span>
           </p>
 
-          {/* Options */}
-          <div className="space-y-3 flex-1">
-            {OPTIONS.map((opt, i) => {
-              const optionText = currentQ?.options[i];
-              if (!optionText) return null;
-              const isSelected = answers[currentQ.id] === opt;
+          <div className="flex items-center justify-end gap-4 sm:min-w-48">
+            <span className="hidden text-base text-dim sm:block lg:hidden">{answeredCount}/{questions.length} answered</span>
+            <button type="button" onClick={askToSubmit} className="min-h-11 cursor-pointer border border-dim px-4 font-semibold transition-transform active:scale-[.97]">
+              Submit
+            </button>
+          </div>
+        </div>
+        <div className="h-1 bg-wall">
+          <div className="h-full bg-lamp" style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }} />
+        </div>
+      </header>
 
-              return (
-                <button
-                  key={opt}
-                  onClick={() => handleAnswer(currentQ.id, opt)}
-                  className={`w-full text-left flex items-start gap-4 p-4 rounded-2xl border transition-all group ${
-                    isSelected
-                      ? 'bg-indigo-600/20 border-indigo-500 shadow-md shadow-indigo-900/30'
-                      : 'bg-white/[0.02] border-white/[0.07] hover:bg-white/[0.05] hover:border-white/20'
-                  }`}
-                >
-                  <span
-                    className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black transition-all ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white/[0.06] text-slate-400 group-hover:bg-white/10'
-                    }`}
+      <main className="grid gap-12 px-side py-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-20 lg:py-12">
+        <div className="max-w-3xl">
+          <div aria-live="polite" className="flex flex-wrap gap-x-4">
+            <h1 className="font-semibold text-lamp">Question {currentIdx + 1} of {questions.length}</h1>
+            <p className="text-dim">{currentQ.course}</p>
+          </div>
+
+          <fieldset key={currentQ.id} className="mt-3">
+            <legend className="text-xl leading-snug font-semibold text-white lg:text-2xl">{currentQ.question}</legend>
+            <div className="mt-6 grid gap-3">
+              {OPTIONS.map((opt, i) => {
+                if (!currentQ.options[i]) return null;
+                const isSelected = answers[currentQ.id] === opt;
+
+                return (
+                  <label
+                    key={opt}
+                    className={`relative flex min-h-15 cursor-pointer items-stretch border bg-wall transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-lamp
+                      ${isSelected ? 'border-lamp text-white' : 'border-dim/60 hover:border-cream'}`}
                   >
-                    {opt}
-                  </span>
-                  <span
-                    className={`text-sm leading-relaxed pt-0.5 transition-colors ${
-                      isSelected ? 'text-white font-medium' : 'text-slate-300'
-                    }`}
-                  >
-                    {optionText}
-                  </span>
-                </button>
-              );
-            })}
+                    <input type="radio" name={currentQ.id} checked={isSelected} onChange={() => handleAnswer(currentQ.id, opt)} className="sr-only" />
+                    <span className={`grid w-13 shrink-0 place-items-center font-semibold transition-colors ${isSelected ? 'bg-lamp text-night' : 'text-dim'}`}>{opt}</span>
+                    <span className="self-center px-3 py-3 leading-snug">{currentQ.options[i]}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="mt-8 flex justify-between gap-4">
+            <button type="button" onClick={() => goTo(currentIdx - 1)} disabled={currentIdx === 0} className={`${QUIET_BUTTON} pl-4`}>
+              <ChevronLeft size={20} aria-hidden="true" /> Previous
+            </button>
+            {isLast ? (
+              <button type="button" onClick={askToSubmit} className={MAIN_BUTTON}>Submit Exam</button>
+            ) : (
+              <button type="button" onClick={() => goTo(currentIdx + 1)} className={`${MAIN_BUTTON} pr-4`}>
+                Next <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Navigation buttons */}
-        <div className="flex items-center justify-between gap-4 mt-6">
-          <button
-            onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            disabled={currentIdx === 0}
-            className="flex items-center gap-2 bg-white/[0.05] hover:bg-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-slate-300 font-semibold px-5 py-3 rounded-xl transition-all text-sm"
-          >
-            <ChevronLeft size={16} />
-            Previous
-          </button>
-
-          <span className="text-slate-500 text-xs">
-            {answeredCount} / {questions.length} answered
-          </span>
-
-          {currentIdx < questions.length - 1 ? (
-            <button
-              onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
-              className="flex items-center gap-2 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-semibold px-5 py-3 rounded-xl transition-all text-sm"
-            >
-              Next
-              <ChevronRight size={16} />
-            </button>
-          ) : (
-            <button
-              onClick={() => setShowSubmitConfirm(true)}
-              className="flex items-center gap-2 bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold px-5 py-3 rounded-xl transition-all text-sm"
-            >
-              <Send size={14} />
-              Submit Exam
-            </button>
-          )}
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <p>{answeredCount} / {questions.length} answered</p>
+          <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5">
+            {questions.map((q, i) => (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => goTo(i)}
+                title={`Question ${i + 1}`}
+                aria-label={`Question ${i + 1}${answers[q.id] ? ', answered' : ''}`}
+                aria-current={i === currentIdx || undefined}
+                className={`h-11 cursor-pointer border-b-4 text-base font-semibold tabular-nums transition-colors ${
+                  i === currentIdx ? 'border-lamp bg-lamp text-night' : answers[q.id] ? 'border-lamp bg-wall text-white' : 'border-transparent bg-wall text-dim hover:text-white'
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
         </div>
       </main>
 
@@ -584,49 +479,21 @@ const CbtExamPage = () => {
         Keep this page open and continue. Your answers will be saved when the connection returns.
       </ConnectionNotice>
 
-      {/* ── SUBMIT CONFIRMATION MODAL ───────────────────────────────────── */}
-      {showSubmitConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center px-4">
-          <div className="bg-[#0e1116] border border-white/10 rounded-3xl p-8 max-w-sm w-full shadow-2xl">
-            <div className="flex justify-center mb-5">
-              <div className="w-14 h-14 rounded-full bg-yellow-500/15 flex items-center justify-center">
-                <AlertTriangle size={28} className="text-yellow-400" />
-              </div>
-            </div>
-            <h2 className="text-xl font-black text-white text-center mb-2">
-              Submit Exam?
-            </h2>
-            <p className="text-slate-400 text-sm text-center mb-2">
-              You have answered{' '}
-              <span className="text-white font-bold">{answeredCount}</span> out of{' '}
-              <span className="text-white font-bold">{questions.length}</span> questions.
-            </p>
-            {answeredCount < questions.length && (
-              <p className="text-yellow-400 text-xs text-center mb-4">
-                ⚠ {questions.length - answeredCount} question(s) are unanswered and will be marked incorrect.
-              </p>
-            )}
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setShowSubmitConfirm(false)}
-                className="flex-1 bg-white/[0.05] hover:bg-white/[0.08] border border-white/10 text-slate-300 font-semibold py-3 rounded-xl transition-all text-sm"
-              >
-                Continue Exam
-              </button>
-              <button
-                onClick={() => {
-                  setShowSubmitConfirm(false);
-                  submitExam(false);
-                }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition-all text-sm"
-              >
-                Yes, Submit
-              </button>
-            </div>
-          </div>
+      <dialog ref={confirmRef} aria-labelledby="confirm-title" className="m-auto w-[calc(100%-2rem)] max-w-lg bg-wall p-6 text-cream backdrop:bg-black/80 sm:p-8">
+        <h2 id="confirm-title" className="font-display text-3xl">Submit Exam?</h2>
+        <p className="mt-3">
+          You have answered <strong className="font-semibold text-white">{answeredCount}</strong> out of{' '}
+          <strong className="font-semibold text-white">{questions.length}</strong> questions.
+        </p>
+        {answeredCount < questions.length && (
+          <p className="mt-3 text-lamp">⚠ {questions.length - answeredCount} question(s) are unanswered and will be marked incorrect.</p>
+        )}
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <button type="button" onClick={() => confirmRef.current.close()} className={QUIET_BUTTON}>Continue Exam</button>
+          <button type="button" onClick={() => submitExam(false)} className={MAIN_BUTTON}>Yes, Submit</button>
         </div>
-      )}
-    </div>
+      </dialog>
+    </HallPage>
   );
 };
 
