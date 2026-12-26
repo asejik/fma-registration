@@ -10,7 +10,6 @@ export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: './tests/e2e/setup.js',
   fullyParallel: true,
-  workers: 4,
   timeout: 120_000,
   expect: { timeout: 30_000 },
   reporter: 'list',
