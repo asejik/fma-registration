@@ -11,10 +11,13 @@ npm run build     # production build to dist/ (vite is aliased to rolldown-vite)
 npm run preview   # serve the build
 npm run lint      # see caveat below
 npm test          # node:test, files in tests/
+npm run test:e2e  # browser tests in tests/e2e/ (Playwright; needs Chrome and Java 21 or newer)
+npx playwright test --project=phone -g "marks it as paid"   # one browser test
 node --test --test-name-pattern="closing date" "tests/*.test.js"   # one test
 ```
 
-- Tests cover only the cohort dates (registration, exam, attendance) and the webhook's payment check. For components, `npm run build` is the only automated check.
+- `npm test` covers the cohort dates and the webhook's payment check. `npm run test:e2e` covers registering, paying, marking a UK registration as paid, activating and taking the exam. Attendance and the other admin screens have no test.
+- The browser tests never use live data. `tests/e2e/vite.config.js` builds a separate copy of the site with made-up prices, Lagos and UK exams today, a stand-in for the Paystack window, and the Firebase emulators, which load `firestore.rules`. A test fails if the site calls any outside address.
 - Never run bare `node --test`: it would also pick up `scripts/test-webhook.mjs`, which posts to the live results spreadsheet.
 - `npm run lint` passes without checking the app: `eslint.config.js` only has rules for `*.ts`/`*.tsx`, and all components are `.jsx`.
 - `npm run dev` does not serve `api/`. That folder is a Vercel serverless function.
@@ -22,7 +25,7 @@ node --test --test-name-pattern="closing date" "tests/*.test.js"   # one test
 
 ## Architecture
 
-React 19 single-page app (plain JSX, Tailwind v4, no `tsconfig.json`), hosted on Vercel, talking directly to Firestore and Firebase Auth from the browser. There is no app server except the Paystack webhook. `firestore.rules` is therefore the only real access control; route checks in components are just UX. The repo has no `firebase.json`, so editing `firestore.rules` changes nothing until the rules are deployed separately.
+React 19 single-page app (plain JSX, Tailwind v4, no `tsconfig.json`), hosted on Vercel, talking directly to Firestore and Firebase Auth from the browser. There is no app server except the Paystack webhook. `firestore.rules` is therefore the only real access control; route checks in components are just UX. The repo has no `firebase.json` (`firebase.test.json` is only for the browser tests), so editing `firestore.rules` changes nothing until the rules are deployed separately.
 
 `src/App.jsx` holds all routes. Three mostly independent features share `src/services/firebase.js`:
 

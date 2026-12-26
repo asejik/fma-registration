@@ -21,7 +21,7 @@ Every audit adds its findings here, and every fix marks them FIXED. Rows are nev
 | P09-15 | Heavy downloads: a 1.1 MB logo, a 1.0 MB icon and one 950 kB script for every visitor | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Home page photos and logo went from 2.7 MB to 0.2 MB. The icon and the single script remain. |
 | P09-16 | Unused code, unused packages, and styles that do nothing | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-17 | README describes a different app, and a log file is in the public repository | LOW | P09 2026-12-25 | OPEN | 2026-12-25 | | |
-| P09-18 | [MISSING] No automatic test of registering, paying, or taking the exam | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
+| P09-18 | [MISSING] No automatic test of registering, paying, or taking the exam | MEDIUM | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | `npm run test:e2e`: 12 tests, each at phone and desktop size, on local emulators. Not covered: attendance, the unknown-address page (P09-14) and the real Paystack window. Nothing runs the tests when code is pushed. |
 | P09-19 | The site looks generic, and like four different sites | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | Direction "Hall" chosen, rules in `docs/DESIGN.md`. Home page done, other pages remain. |
 | P09-20 | Remove-student button cannot be seen on a phone or tablet, and other controls are too small to tap | MEDIUM | P09 2026-12-25 | OPEN | 2026-12-25 | | |
 | P09-21 | Layout faults on phones: UK email runs out of its box, success icon sits under the menu bar | LOW | P09 2026-12-25 | FIXED | 2026-12-25 | 2026-12-25 | Both pages rebuilt in Hall. Tested at 320, 360, 820 and 1366px. |
