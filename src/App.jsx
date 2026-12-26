@@ -8,6 +8,7 @@ import SuccessPage from './pages/SuccessPage';
 import Dashboard from './pages/Dashboard';
 import UKSuccessPage from './pages/UKSuccessPage';
 import AttendancePage from './pages/AttendancePage';
+import NotFoundPage from './pages/NotFoundPage';
 
 // CBT Pages
 import CbtActivatePage from './pages/cbt/CbtActivatePage';
@@ -46,6 +47,8 @@ function App() {
       <Route path="/cbt/results-submitted" element={<CbtResultsSubmittedPage />} />
       <Route path="/cbt/admin" element={<CbtAdminDashboard />} />
       <Route path="/cbt/admin-login" element={<CbtAdminLoginPage />} />
+
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

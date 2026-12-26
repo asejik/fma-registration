@@ -79,7 +79,7 @@ The webhook also needs, in Vercel only, `PAYSTACK_SECRET_KEY` and `FIREBASE_SERV
 
 ## Design and wording
 
-- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. The home, registration, success and student exam pages use them, inside `HallPage`. Attendance, the admin pages and `/dashboard` still have the 2026 look.
+- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. The home, registration, success, not-found and student exam pages use them, inside `HallPage`. Attendance, the admin pages and `/dashboard` still have the 2026 look.
 - The owner wants the 2026 texts kept word for word. They are on `main` at `5af9505`. Never reword them or add slogans.
 
 ## Conventions (from `.cursorrules`)

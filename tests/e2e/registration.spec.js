@@ -84,3 +84,15 @@ test('UK: a registration sent without a connection is saved once, when the conne
   await expect(page.getByRole('heading', { name: 'APPLICATION RECEIVED' })).toBeVisible({ timeout: 40_000 });
   expect(await registrations(student.email)).toHaveLength(1);
 });
+
+test('a mistyped address shows a page with links to the site', async ({ page }) => {
+  for (const address of ['/registre', '/cbt/logn']) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  }
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/');
+  await expect(main.getByRole('link', { name: 'Register Now' })).toHaveAttribute('href', '/register');
+  await main.getByRole('link', { name: 'Participant Login' }).click();
+  await expect(page.getByRole('heading', { name: 'Participant Login' })).toBeVisible();
+});
