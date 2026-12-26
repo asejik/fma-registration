@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth, db } from '../../services/firebase';
+import { ADMIN_EMAIL, auth, db } from '../../services/firebase';
 import { collection, getDocs, query, orderBy, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import AttendanceAdminTab from '../../components/AttendanceAdminTab';
 import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, COHORTS } from '../../data/cohorts';
@@ -149,7 +149,7 @@ const CbtAdminDashboard = () => {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
-      if (user && user.email === 'admin@fma.com') {
+      if (user && user.email === ADMIN_EMAIL) {
         setIsAdmin(true);
         setAuthLoading(false);
       } else {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { test as base, expect } from '@playwright/test';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import webhook from '../../api/paystack-webhook.js';
+import { POST as webhook } from '../../api/paystack-webhook.js';
 import { COHORTS, PAYSTACK_SUBACCOUNT, STUDENTS_COLLECTION } from '../../src/data/cohorts.js';
 import { PRICES } from './prices.js';
 
@@ -14,7 +14,7 @@ export const db = getFirestore(initializeApp({ projectId: 'demo-fma' }));
 
 // These accounts exist only in the emulator.
 export const PASSWORD = 'emulator-only';
-export const ADMIN = { email: 'admin@fma.com', password: PASSWORD };
+export const ADMIN = { username: 'admin', email: 'admin@fma.com', password: PASSWORD };
 export const OPEN_DAY = new Date('2027-01-05T10:00:00+01:00');
 
 // The auth emulator over HTTP, because Playwright cannot load firebase-admin/auth. "owner" is the emulator's admin.
@@ -86,24 +86,25 @@ export async function sendPaystackEvent(config, { reference, secret = 'test-secr
     reference, amount: config.amount, currency: config.currency, metadata: config.metadata,
     paid_at: OPEN_DAY.toISOString(), subaccount: { subaccount_code: PAYSTACK_SUBACCOUNT },
   } };
-  const signature = crypto.createHmac('sha512', secret).update(JSON.stringify(body)).digest('hex');
+  const time = Math.floor(Date.now() / 1000);
+  const signature = crypto.createHmac('sha512', secret).update(`${time}.${JSON.stringify(body)}`).digest('hex');
   const sheet = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => { sheet.push(JSON.parse(options.body)); return { ok: true }; };
-  process.env.PAYSTACK_SECRET_KEY = 'test-secret';
-  let status;
-  const res = { status(code) { status = code; return this; }, json() {} };
+  process.env.PAYSTACK_WEBHOOK_SECRET = 'test-secret';
   try {
-    await webhook({ method: 'POST', headers: { 'x-paystack-signature': signature }, body }, res);
+    const { status } = await webhook(new Request('http://localhost/api/paystack-webhook', {
+      method: 'POST', headers: { 'Paystack-Signature': `t=${time},v1=key1:${signature}` }, body: JSON.stringify(body),
+    }));
+    return { status, sheet };
   } finally {
     globalThis.fetch = realFetch;
   }
-  return { status, sheet };
 }
 
-export async function signIn(page, path, { email, password = PASSWORD }) {
+export async function signIn(page, path, { email, username = email, password = PASSWORD }) {
   await page.goto(path);
-  await page.locator('input[type=email]').fill(email);
+  await page.locator('form input').first().fill(username);
   await page.locator('input[type=password]').fill(password);
   await page.locator('[type=submit]').click();
 }

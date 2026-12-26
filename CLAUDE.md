@@ -16,7 +16,7 @@ npx playwright test --project=phone -g "marks it as paid"   # one browser test
 node --test --test-name-pattern="closing date" "tests/*.test.js"   # one test
 ```
 
-- `npm test` covers the cohort dates and the webhook's payment check. `npm run test:e2e` covers registering, paying, marking a UK registration as paid, activating and taking the exam. Attendance and the other admin screens have no test.
+- `npm test` covers the cohort dates and the webhook's signature and payment checks. `npm run test:e2e` covers registering, paying, marking a UK registration as paid, activating and taking the exam. Attendance and the other admin screens have no test.
 - The browser tests never use live data. `tests/e2e/vite.config.js` builds a separate copy of the site with made-up prices, Lagos and UK exams today, a stand-in for the Paystack window, and the Firebase emulators, which load `firestore.rules`. A test fails if the site calls any outside address.
 - Never run bare `node --test`: it would also pick up `scripts/test-webhook.mjs`, which posts to the live results spreadsheet.
 - `npm run lint` passes without checking the app: `eslint.config.js` only has rules for `*.ts`/`*.tsx`, and all components are `.jsx`.
@@ -60,7 +60,7 @@ Uses its own 2027 collections, keyed by Auth UID: `cbt_users_2027` (profile, `ha
 
 ## Values repeated across files
 
-- Admin email `admin@fma.com`: `firestore.rules`, `CbtAdminLoginPage.jsx`, `CbtAdminDashboard.jsx`
+- Admin email `admin@fma.com`: `firestore.rules` and `ADMIN_EMAIL` in `src/services/firebase.js`. The admin types the username `admin`, which stands for this email.
 - Cohort names (`Lagos`, `UK`, `Ilorin`, `Abuja`) are plain strings compared throughout the app
 
 ## Environment variables
@@ -71,7 +71,7 @@ Uses its own 2027 collections, keyed by Auth UID: `cbt_users_2027` (profile, `ha
 - `VITE_GOOGLE_SHEETS_WEBHOOK_URL`: backup of exam results
 - `VITE_GOOGLE_SHEET_URL`: old waitlist form only
 
-The webhook also needs, in Vercel only, `PAYSTACK_SECRET_KEY` and `FIREBASE_SERVICE_ACCOUNT` (the service account key JSON on one line). Without either it returns 500 and saves nothing. The `VITE_EMAILJS_*` variables in the README are not used.
+The webhook also needs, in Vercel only, `PAYSTACK_WEBHOOK_SECRET` (Paystack's webhook signing secret, `whsec_…`) and `FIREBASE_SERVICE_ACCOUNT` (the service account key JSON on one line). Without either it returns 500 and saves nothing. If `PAYSTACK_WEBHOOK_SECRET` is not set, the older `PAYSTACK_SECRET_KEY` works too, but that key can also move money. The `VITE_EMAILJS_*` variables in the README are not used.
 
 ## Scripts
 

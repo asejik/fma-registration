@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { ATTENDANCE_DAYS, COHORTS, examStatus, findCohort, nextCohort, registrationStatus } from '../src/data/cohorts.js';
-import { toStudent } from '../api/paystack-webhook.js';
+import { isFromPaystack, toStudent } from '../api/paystack-webhook.js';
 
 const at = (iso) => Date.parse(iso);
 const lagos = { ...findCohort('Lagos'), price: 1000, closesAt: '2027-02-26T23:59:59+01:00' };
@@ -56,4 +57,28 @@ test('Ilorin attendance runs from the first training day to the exam day', () =>
   const ilorin = findCohort('Ilorin');
   assert.equal(ATTENDANCE_DAYS[0], ilorin.startsAt.slice(0, 10));
   assert.equal(ATTENDANCE_DAYS.at(-1), ilorin.examDate);
+});
+
+test('the webhook accepts only events signed by Paystack', (t) => {
+  t.after(() => { delete process.env.PAYSTACK_WEBHOOK_SECRET; delete process.env.PAYSTACK_SECRET_KEY; });
+  const body = '{"event": "charge.success"}';
+  const now = at('2027-01-05T10:00:00Z');
+  const sign = (secret, text) => crypto.createHmac('sha512', secret).update(text).digest('hex');
+  const check = (headers, text = body) => isFromPaystack(text, new Headers(headers), now);
+  const signed = (secret, seconds = now / 1000) => `t=${seconds},v1=key1:${sign(secret, `${seconds}.${body}`)}`;
+
+  process.env.PAYSTACK_SECRET_KEY = 'sk_test';
+  const old = { 'x-paystack-signature': sign('sk_test', body) };
+  assert.equal(check(old), true);
+  assert.equal(check({ 'x-paystack-signature': sign('wrong', body) }), false);
+  assert.equal(check({}), false);
+
+  process.env.PAYSTACK_WEBHOOK_SECRET = 'whsec_test';
+  assert.equal(check({ 'paystack-signature': signed('whsec_test') }), true);
+  assert.equal(check({ 'paystack-signature': `${signed('whsec_old')},${signed('whsec_test').split(',')[1]}` }), true);
+  assert.equal(check({ 'paystack-signature': signed('whsec_test') }, `${body} `), false);
+  assert.equal(check({ 'paystack-signature': signed('wrong') }), false);
+  assert.equal(check({ 'paystack-signature': signed('whsec_test', now / 1000 - 301) }), false);
+  assert.equal(check({ 'paystack-signature': signed('whsec_test').split(',')[1] }), false);
+  assert.equal(check(old), false);
 });

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../../services/firebase';
+import { ADMIN_EMAIL, ADMIN_USERNAME, auth } from '../../services/firebase';
 import { Lock, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 
 const CbtAdminLoginPage = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState('idle');
@@ -17,15 +17,14 @@ const CbtAdminLoginPage = () => {
     setErrorMsg('');
     setStatus('loading');
 
-    // Basic client-side check to ensure only the specified admin email is used
-    if (email.toLowerCase().trim() !== 'admin@fma.com') {
+    if (username.toLowerCase().trim() !== ADMIN_USERNAME) {
         setErrorMsg('Access denied. This portal is for administrators only.');
         setStatus('error');
         return;
     }
 
     try {
-      await signInWithEmailAndPassword(auth, email.toLowerCase().trim(), password);
+      await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
       // Success - we'll check the email again in the Dashboard to be safe
       navigate('/cbt/admin');
     } catch (err) {
@@ -56,13 +55,14 @@ const CbtAdminLoginPage = () => {
 
           <form onSubmit={handleLogin} className="p-8 space-y-5">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Admin Email</label>
+              <label htmlFor="username" className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Username</label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
-                placeholder="admin@fma.com"
                 className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-700 focus:outline-none focus:border-indigo-500 transition-all text-sm"
               />
             </div>

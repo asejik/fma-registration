@@ -15,3 +15,7 @@ const app = initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);
 export const auth = getAuth(app); // Export this
+
+// Firebase can only sign in with an email, so the admin's username stands for this one. firestore.rules has it too.
+export const ADMIN_USERNAME = 'admin';
+export const ADMIN_EMAIL = 'admin@fma.com';
