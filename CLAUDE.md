@@ -20,12 +20,12 @@ node --test --test-name-pattern="closing date" "tests/*.test.js"   # one test
 - The browser tests never use live data. `tests/e2e/vite.config.js` builds a separate copy of the site with made-up prices, Lagos and UK exams today, a stand-in for the Paystack window, and the Firebase emulators, which load `firestore.rules`. A test fails if the site calls any outside address.
 - Never run bare `node --test`: it would also pick up `scripts/test-webhook.mjs`, which posts to the live results spreadsheet.
 - `npm run lint` passes without checking the app: `eslint.config.js` only has rules for `*.ts`/`*.tsx`, and all components are `.jsx`.
-- `npm run dev` does not serve `api/`. That folder is a Vercel serverless function.
+- `npm run dev` does not serve `api/`, so `/success` keeps waiting there. Each file in that folder is a Vercel function, except names that start with `_`.
 - There is one Firebase project, `fma-registration`. Local dev and everything in `scripts/` work on live data.
 
 ## Architecture
 
-React 19 single-page app (plain JSX, Tailwind v4, no `tsconfig.json`), hosted on Vercel, talking directly to Firestore and Firebase Auth from the browser. There is no app server except the Paystack webhook. `firestore.rules` is therefore the only real access control; route checks in components are just UX. The repo has no `firebase.json` (`firebase.test.json` is only for the browser tests), so editing `firestore.rules` changes nothing until the rules are deployed separately.
+React 19 single-page app (plain JSX, Tailwind v4, no `tsconfig.json`), hosted on Vercel, talking directly to Firestore and Firebase Auth from the browser. There is no app server except the two functions in `api/`. `firestore.rules` is therefore the only real access control; route checks in components are just UX. The repo has no `firebase.json` (`firebase.test.json` is only for the browser tests), so editing `firestore.rules` changes nothing until the rules are deployed separately.
 
 `src/App.jsx` holds all routes. Three mostly independent features share `src/services/firebase.js`:
 
@@ -33,8 +33,8 @@ React 19 single-page app (plain JSX, Tailwind v4, no `tsconfig.json`), hosted on
 
 - `src/data/cohorts.js` is the single source for the 2027 cohorts: dates, exam days, prices, closing dates, 2027 collection names and Paystack subaccount. The site and the webhook both read it. `registrationStatus()` decides if a cohort is open. A cohort stays shut while its `price` is `null`, even after the opening date.
 - 2027 registrations go to `students_2027`. The `students` and `registrations` collections hold 2026 data. Do not mix them.
-- **Nigeria (Paystack)**: the browser saves nothing. `api/paystack-webhook.js` is the only writer. It checks the signature, subaccount, currency and amount, saves with `firebase-admin` (which bypasses the rules), then calls the Google Apps Script. Any 500 makes Paystack retry, and `processed: true` stops repeats. A payment below the price is saved as `status: 'review'` and gets no email.
-- **UK (bank transfer)**: the browser creates a `status: 'pending'` document, the only write the rules allow the public, then goes to `/uk-success`. The admin marks it as paid in `/dashboard`, which sends no email.
+- **Nigeria (Paystack)**: the browser saves nothing. `api/paystack-webhook.js` is the only writer. It checks the signature, subaccount, currency and amount, saves with `firebase-admin` (which bypasses the rules), then calls the Google Apps Script. Any 500 makes Paystack retry, and `processed: true` stops repeats. A payment below the price is saved as `status: 'review'` and gets no email. `/success?reference=` asks `api/registration-status.js` until the webhook has saved the payment, and only then says "YOU ARE IN!". The registration page asks the same function before it opens Paystack, so nobody pays while a Vercel setting is missing.
+- **UK (bank transfer)**: the browser creates a `status: 'pending'` document, the only write the rules allow the public, then goes to `/uk-success`, which shows the payment reference "FMA" plus the name. The admin marks it as paid in `/dashboard`, which sends no email.
 - The Google Apps Script (spreadsheet row and emails) is not in this repo.
 - `/dashboard` has no login of its own. It needs an admin session from `/cbt/admin-login`.
 - `RegistrationForm.jsx` (the old waitlist, `registrations` collection) and `src/pages/LoginPage.jsx` are not used.

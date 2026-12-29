@@ -3,6 +3,7 @@ import { test as base, expect } from '@playwright/test';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { POST as webhook } from '../../api/paystack-webhook.js';
+import { GET as checkRegistration } from '../../api/registration-status.js';
 import { COHORTS, PAYSTACK_SUBACCOUNT, STUDENTS_COLLECTION } from '../../src/data/cohorts.js';
 import { PRICES } from './prices.js';
 
@@ -11,6 +12,11 @@ COHORTS.forEach((c) => { c.price = PRICES[c.name]; });
 
 // The webhook finds this app and uses it instead of the live service account.
 export const db = getFirestore(initializeApp({ projectId: 'demo-fma' }));
+
+// The functions in api/ need these. The values are made up.
+process.env.PAYSTACK_WEBHOOK_SECRET = 'test-secret';
+process.env.FIREBASE_SERVICE_ACCOUNT = 'not used, see db above';
+process.env.VITE_REGISTRATION_SHEET_URL = 'http://sheet.test/registration';
 
 // These accounts exist only in the emulator.
 export const PASSWORD = 'emulator-only';
@@ -46,6 +52,11 @@ export const test = base.extend({
       }
       if (request.method() === 'POST') sheet.push(request.postDataJSON());
       return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
+    });
+    // The test site has no server, so its calls to api/ are answered here.
+    await context.route('**/api/registration-status*', async (route) => {
+      const response = await checkRegistration(new Request(route.request().url()));
+      await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
     });
     await use(page);
     expect(problems).toEqual([]);
@@ -91,7 +102,6 @@ export async function sendPaystackEvent(config, { reference, secret = 'test-secr
   const sheet = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => { sheet.push(JSON.parse(options.body)); return { ok: true }; };
-  process.env.PAYSTACK_WEBHOOK_SECRET = 'test-secret';
   try {
     const { status } = await webhook(new Request('http://localhost/api/paystack-webhook', {
       method: 'POST', headers: { 'Paystack-Signature': `t=${time},v1=key1:${signature}` }, body: JSON.stringify(body),

@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Copy } from 'lucide-react';
 import HallPage, { PhotoHeader } from '../components/HallPage';
 import Navbar from '../components/Navbar';
 import { findCohort, formatMoney } from '../data/cohorts';
+
+// UK banks accept at most 18 characters.
+const REFERENCE_LENGTH = 18;
 
 const Detail = ({ label, value, copyable }) => {
   const [message, setMessage] = useState('');
@@ -38,6 +41,8 @@ const Detail = ({ label, value, copyable }) => {
 
 const UKSuccessPage = () => {
   const { price, currency } = findCohort('UK');
+  // Kept when the page is refreshed, but not when its address is opened again later.
+  const fullName = useLocation().state?.fullName;
 
   return (
     <HallPage>
@@ -49,6 +54,7 @@ const UKSuccessPage = () => {
           <p className="mt-4 max-w-[62ch] text-xl">
             Please complete your UK registration by making a payment of <strong className="font-semibold text-white">{price ? formatMoney(price, currency) : 'the registration fee'}</strong> to the account below.
           </p>
+          <p className="mt-4 max-w-[62ch]">Please save this page or take a screenshot, so that you have these details when you pay.</p>
         </div>
 
         <section aria-labelledby="account" className="bg-wall px-5 pt-6 pb-2 sm:px-8">
@@ -58,7 +64,9 @@ const UKSuccessPage = () => {
             <Detail label="Bank Name" value="Metro Bank" />
             <Detail label="Account No" value="53556809" copyable />
             <Detail label="Sort Code" value="230580" copyable />
-            <Detail label="Reference" value={'"FMA"'} />
+            {fullName
+              ? <Detail label="Reference" value={`FMA ${fullName}`.slice(0, REFERENCE_LENGTH).trim()} copyable />
+              : <Detail label="Reference" value="FMA and your name" />}
           </dl>
         </section>
 

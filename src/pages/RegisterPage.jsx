@@ -18,6 +18,7 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isSaving, setIsSaving] = useState(false);
+  const [isOpeningPayment, setIsOpeningPayment] = useState(false);
   const [error, setError] = useState('');
   const payWithPaystack = usePaystackPayment({ publicKey: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY });
 
@@ -56,7 +57,16 @@ const RegisterPage = () => {
   };
 
   // api/paystack-webhook.js saves the registration once Paystack confirms the payment.
-  const payOnline = (student) => {
+  const payOnline = async (student) => {
+    // Never take money that the webhook could not save.
+    setIsOpeningPayment(true);
+    const canSave = await fetch('/api/registration-status').then((response) => response.ok, () => false);
+    setIsOpeningPayment(false);
+    if (!canSave) {
+      setError('We cannot take payments right now. You have not been charged. Please try again later.');
+      return;
+    }
+
     payWithPaystack({
       config: {
         email: student.email,
@@ -72,7 +82,7 @@ const RegisterPage = () => {
           ]
         }
       },
-      onSuccess: () => navigate('/success')
+      onSuccess: ({ reference }) => navigate(`/success?reference=${encodeURIComponent(reference)}`)
     });
   };
 
@@ -104,7 +114,7 @@ const RegisterPage = () => {
       body: JSON.stringify(registration)
     }).catch((error) => console.error('Spreadsheet sync failed:', error));
 
-    navigate('/uk-success');
+    navigate('/uk-success', { state: { fullName: student.fullName } });
   };
 
   return (
@@ -160,7 +170,7 @@ const RegisterPage = () => {
                       <CohortLamp key={c.name} name={c.name} on={isSelected} onChange={handleInputChange} disabled={!isOpen}>
                         <span className={`font-display text-[clamp(1.125rem,2.2vw,2rem)] leading-tight ${status === 'closed' ? 'line-through' : ''}`}>{c.name.toUpperCase()}</span>
                         <span className="text-base leading-tight">
-                          {isOpen ? c.dates.split(' ')[0] : status === 'closed' ? 'CLOSED' : 'NOT OPEN'}
+                          {isOpen ? c.dates.split(' ')[0] : status === 'closed' ? 'CLOSED' : `Opens ${REGISTRATION_OPENS}`}
                         </span>
                       </CohortLamp>
                     );
@@ -190,7 +200,7 @@ const RegisterPage = () => {
 
                 <div className="mt-3 sm:col-span-2">
                   <p role="alert" className="text-lamp not-empty:mb-4">{error}</p>
-                  <button type="submit" className={`w-full ${MAIN_BUTTON}`}>
+                  <button type="submit" disabled={isOpeningPayment} className={`w-full ${MAIN_BUTTON}`}>
                     {isUK ? `SUBMIT REGISTRATION (${formatMoney(cohort.price, cohort.currency)})` : `PAY ${formatMoney(cohort.price, cohort.currency)}`}
                   </button>
                   {!isUK && (

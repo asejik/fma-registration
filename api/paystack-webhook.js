@@ -1,7 +1,6 @@
 import crypto from 'crypto';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
 import { PAYSTACK_SUBACCOUNT, STUDENTS_COLLECTION, findCohort } from '../src/data/cohorts.js';
+import { getDb } from './_db.js';
 
 const STUDENT_FIELDS = ['fullName', 'email', 'phone', 'address', 'city', 'maritalStatus', 'occupation', 'cohort'];
 
@@ -18,11 +17,6 @@ export function toStudent({ metadata, reference, amount, currency, paid_at }) {
     currency,
     dateString: paid_at,
   };
-}
-
-function getDb() {
-  const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-  return getFirestore(app);
 }
 
 const reply = (status, message) => Response.json({ message }, { status });

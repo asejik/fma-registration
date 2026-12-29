@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { ATTENDANCE_DAYS, COHORTS, examStatus, findCohort, nextCohort, registrationStatus } from '../src/data/cohorts.js';
 import { isFromPaystack, toStudent } from '../api/paystack-webhook.js';
+import { GET as checkRegistration } from '../api/registration-status.js';
 
 const at = (iso) => Date.parse(iso);
 const lagos = { ...findCohort('Lagos'), price: 1000, closesAt: '2027-02-26T23:59:59+01:00' };
@@ -81,4 +82,17 @@ test('the webhook accepts only events signed by Paystack', (t) => {
   assert.equal(check({ 'paystack-signature': signed('whsec_test', now / 1000 - 301) }), false);
   assert.equal(check({ 'paystack-signature': signed('whsec_test').split(',')[1] }), false);
   assert.equal(check(old), false);
+});
+
+test('the site is told when payments cannot be saved', async (t) => {
+  const names = ['PAYSTACK_WEBHOOK_SECRET', 'FIREBASE_SERVICE_ACCOUNT', 'VITE_REGISTRATION_SHEET_URL'];
+  t.after(() => names.forEach((name) => { delete process.env[name]; }));
+  const status = async (query = '') => (await checkRegistration(new Request(`http://localhost/api/registration-status${query}`))).status;
+
+  for (const name of names) {
+    assert.equal(await status(), 503);
+    process.env[name] = 'x';
+  }
+  assert.equal(await status(), 200);
+  assert.equal(await status('?reference=a/b'), 400);
 });
