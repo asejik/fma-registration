@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { ADMIN_EMAIL, ADMIN_USERNAME, auth } from '../../services/firebase';
-import { Lock, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
+import CbtHeader, { CbtFooter } from '../../components/CbtHeader';
+import Field, { FIELD, PasswordField } from '../../components/Field';
+import HallPage, { MAIN_BUTTON } from '../../components/HallPage';
 
 const CbtAdminLoginPage = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -35,77 +37,32 @@ const CbtAdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#020408] flex items-center justify-center px-4 py-16 relative overflow-hidden">
-      {/* Background aesthetics */}
-      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,#1e1b4b_0%,transparent_50%)] opacity-20 pointer-events-none" />
-      <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />
+    <HallPage>
+      <CbtHeader />
 
-      <div className="relative z-10 w-full max-w-md">
-        <div className="flex justify-center mb-8">
-          <div className="p-4 bg-indigo-600/20 rounded-2xl border border-indigo-500/30">
-            <ShieldCheck size={40} className="text-indigo-400" />
-          </div>
+      <main className="grid gap-10 px-side pb-16 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <h1 className="font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.06] text-balance">Admin Gateway</h1>
+          <p className="mt-3 text-xl">Authorized personnel only.</p>
         </div>
 
-        <div className="bg-slate-900/50 backdrop-blur-3xl border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-          <div className="px-8 pt-8 pb-6 border-b border-white/[0.05] text-center">
-            <h1 className="text-2xl font-black text-white tracking-tight">Admin Gateway</h1>
-            <p className="text-slate-500 text-sm mt-1">Authorized personnel only.</p>
-          </div>
+        <form onSubmit={handleLogin} className="grid gap-5 lg:pt-3">
+          <Field label="Username">
+            <input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" autoCapitalize="none" className={FIELD} />
+          </Field>
+          <PasswordField label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
 
-          <form onSubmit={handleLogin} className="p-8 space-y-5">
-            <div className="space-y-1.5">
-              <label htmlFor="username" className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Username</label>
-              <input
-                id="username"
-                autoComplete="username"
-                autoCapitalize="none"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-700 focus:outline-none focus:border-indigo-500 transition-all text-sm"
-              />
-            </div>
+          <p role="alert" className="text-lamp empty:hidden">{errorMsg}</p>
 
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Password</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 pr-11 text-white focus:outline-none focus:border-indigo-500 transition-all text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
+          <button type="submit" disabled={status === 'loading'} className={MAIN_BUTTON}>
+            {status === 'loading' ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Lock size={20} aria-hidden="true" />}
+            Access Dashboard
+          </button>
+        </form>
+      </main>
 
-            {errorMsg && (
-              <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/20 rounded-xl p-3">
-                <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
-                <p className="text-red-300 text-xs leading-relaxed">{errorMsg}</p>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={status === 'loading'}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-900/40"
-            >
-              {status === 'loading' ? <Loader2 size={18} className="animate-spin" /> : <Lock size={18} />}
-              Access Dashboard
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
+      <CbtFooter />
+    </HallPage>
   );
 };
 

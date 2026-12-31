@@ -36,7 +36,7 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 - Body text is 18px or larger. Labels are 16px or larger. Lines stay under about 65 characters.
 
 ## Spacing & layout
-- `src/components/HallPage.jsx` gives every page its background, text styles and focus outline. `PhotoHeader` is the photo at the top of all pages except the home page and the exam itself.
+- `src/components/HallPage.jsx` gives every page its background, text styles and focus outline. `PhotoHeader` is the photo at the top of all pages except the home page, the exam itself and the admin pages.
 - Text is aligned left. Only the four lamps, and pages with a single message (loading, submitting, a problem), are centered.
 - Side space is `clamp(1.25rem, 5vw, 5rem)`. Sections have 72 to 80px above and below.
 - Design at 360px first. Two columns start at 1024px.
@@ -55,6 +55,14 @@ Defined in `src/index.css` under `@theme`, and used as Tailwind classes (`bg-nig
 - The chosen answer and the current question number are lamp yellow. An answered question number has a lamp line under it, so nothing depends on colour alone.
 - On phones the question comes first and the 60 numbers are below it. From 1024px they are beside it. Choosing a number returns to the top of the page.
 - On the welcome page the wall lamp is on only while the exam can be started.
+
+## Admin pages and attendance
+- Admin pages have no photo (`AdminHeader` in `src/components/CbtHeader.jsx`), so the lists start near the top. The admin login and `/attendance` have the photo.
+- Lists are real tables on wide screens, with 16px text. On smaller screens each row becomes a small block, so nothing is hidden at the side.
+- In lists, lamp yellow marks what needs attention: a registration that is not paid, a score below half, an automatic submission.
+- In the attendance register a filled square was sent by the student, an outlined one was marked by the admin.
+- On `/attendance` the wall lamp is on only while attendance is open.
+- Confirmations and failures in lists use the browser's own `confirm()` and `alert()`, because a message at the top of a long list would not be seen.
 
 ## Interaction
 - Everything that can be pressed is at least 44px high and has a visible focus outline.

@@ -4,10 +4,13 @@ import {
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { ATTENDANCE_DAYS, ATTENDANCE_STUDENTS, STUDENTS_COLLECTION, findCohort } from '../data/cohorts';
-import {
-  Calendar, Clock, CheckCircle2, Minus, Edit2, Trash2,
-  Plus, Save, X, Download, UserPlus, Settings, Loader2,
-} from 'lucide-react';
+import Field, { FIELD } from './Field';
+import { MAIN_BUTTON, QUIET_BUTTON } from './HallPage';
+import Popup from './Popup';
+import { CheckCircle2, Download, Edit2, Loader2, Minus, Trash2, UserPlus } from 'lucide-react';
+
+const HEADING = 'font-display text-3xl leading-tight';
+const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true });
 
 function dayLabel(dateStr) {
   const d = new Date(dateStr + 'T00:00:00');
@@ -218,296 +221,189 @@ const AttendanceAdminTab = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 gap-3">
-        <Loader2 size={32} className="text-indigo-400 animate-spin" />
-        <p className="text-slate-500 text-sm">Loading attendance data…</p>
-      </div>
+      <p className="flex items-center gap-3 py-16"><Loader2 size={28} className="animate-spin text-lamp" aria-hidden="true" /> Loading attendance data…</p>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <>
+      <section className="mt-8">
+        <h2 className={HEADING}>Attendance Windows</h2>
+        <p className="mt-1">Set open &amp; close times for each day</p>
 
-      {/* ── Section 1: Window Manager ───────────────────────────────────── */}
-      <div className="bg-slate-900 border border-white/[0.05] rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/[0.05]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg">
-              <Settings size={16} className="text-blue-400" />
-            </div>
-            <div>
-              <p className="text-white font-bold text-sm">Attendance Windows</p>
-              <p className="text-slate-500 text-xs">Set open & close times for each day</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="divide-y divide-white/[0.04]">
+        <ul className="mt-4 divide-y divide-dim/30 border-y border-dim/30">
           {ATTENDANCE_DAYS.map((date) => {
             const w = windows[date];
-            const present = dayCount(date);
             return (
-              <div key={date} className="flex items-center justify-between gap-4 px-6 py-4">
-                <div className="min-w-0">
-                  <p className="text-white font-semibold text-sm">{dayLabel(date)}</p>
-                  <p className="text-slate-600 text-xs font-mono">{date}</p>
+              <li key={date} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-base md:grid-cols-[12rem_minmax(0,1fr)_9rem_auto]">
+                <div>
+                  <p className="text-lg font-semibold text-white">{dayLabel(date)}</p>
+                  <p className="text-dim">{date}</p>
                 </div>
-
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="max-md:row-start-2">
                   {w ? (
-                    <div className="text-right">
-                      <div className={`text-xs font-bold px-2 py-0.5 rounded-md inline-block mb-1 ${w.isEnabled ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/50 text-slate-500'}`}>
-                        {w.isEnabled ? 'Enabled' : 'Disabled'}
-                      </div>
-                      <p className="text-slate-400 text-xs">
-                        {new Date(w.openTime).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true })}
-                        {' – '}
-                        {new Date(w.closeTime).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true })}
-                      </p>
-                    </div>
+                    <>
+                      <p className={`font-semibold ${w.isEnabled ? 'text-lamp' : 'text-dim'}`}>{w.isEnabled ? 'Enabled' : 'Disabled'}</p>
+                      <p>{formatTime(w.openTime)} – {formatTime(w.closeTime)}</p>
+                    </>
                   ) : (
-                    <span className="text-slate-600 text-xs">Not set</span>
+                    <p className="text-dim">Not set</p>
                   )}
-                  <span className="text-slate-600 text-xs">{present}/{students.length} present</span>
-                  <button
-                    onClick={() => openWindowEditor(date)}
-                    className="flex items-center gap-1.5 bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
-                  >
-                    <Edit2 size={12} /> {w ? 'Edit' : 'Set'}
-                  </button>
                 </div>
-              </div>
+                <p className="self-end text-right tabular-nums max-md:row-start-2 md:self-center">{dayCount(date)}/{students.length} present</p>
+                <button type="button" aria-label={`${w ? 'Edit' : 'Set'} ${dayLabel(date)}`} onClick={() => openWindowEditor(date)} className={`${QUIET_BUTTON} w-28 max-md:col-start-2 max-md:row-start-1`}>
+                  <Edit2 size={18} aria-hidden="true" /> {w ? 'Edit' : 'Set'}
+                </button>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </section>
 
-      {/* ── Section 2: Attendance Matrix Table ──────────────────────────── */}
-      <div className="bg-slate-900 border border-white/[0.05] rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/[0.05]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-500/10 rounded-lg">
-              <Calendar size={16} className="text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-white font-bold text-sm">Attendance Register</p>
-              <p className="text-slate-500 text-xs">Ilorin Cohort · {findCohort('Ilorin').dates} · Click any cell to toggle</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={importRegistered}
-              disabled={addingStudent}
-              className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-            >
-              <Download size={12} /> Import Registered
-            </button>
-            <button
-              onClick={() => setShowAddStudent(true)}
-              className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
-            >
-              <UserPlus size={12} /> Add Student
-            </button>
-            <button
-              onClick={() => exportAttendanceCSV(students, records)}
-              className="flex items-center gap-1.5 bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
-            >
-              <Download size={12} /> Export CSV
-            </button>
-          </div>
+      <section className="mt-16">
+        <h2 className={HEADING}>Attendance Register</h2>
+        <p className="mt-1">Ilorin Cohort · {findCohort('Ilorin').dates} · Click any cell to toggle</p>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" onClick={importRegistered} disabled={addingStudent} className={QUIET_BUTTON}>
+            <Download size={20} aria-hidden="true" /> Import Registered
+          </button>
+          <button type="button" onClick={() => setShowAddStudent(true)} className={QUIET_BUTTON}>
+            <UserPlus size={20} aria-hidden="true" /> Add Student
+          </button>
+          <button type="button" onClick={() => exportAttendanceCSV(students, records)} className={QUIET_BUTTON}>
+            <Download size={20} aria-hidden="true" /> Export CSV
+          </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider">
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold sticky left-0 bg-slate-950 w-12">#</th>
-                <th className="px-4 py-3 text-left font-semibold sticky left-12 bg-slate-950 min-w-[200px]">Name</th>
-                {ATTENDANCE_DAYS.map((date) => (
-                  <th key={date} className="px-3 py-3 text-center font-semibold whitespace-nowrap min-w-[90px]">
-                    <div>{dayLabel(date).split(' ')[0]}</div>
-                    <div className="text-slate-600 font-normal">{dayLabel(date).split(' ').slice(1).join(' ')}</div>
+        {/* Below 1024px every student becomes a small block with the seven days under the name. */}
+        <table className="mt-6 w-full text-base max-lg:block">
+          <thead className="max-lg:sr-only">
+            <tr className="text-dim">
+              <th className="py-3 pr-3 text-left font-semibold">#</th>
+              <th className="py-3 pr-3 text-left font-semibold">Name</th>
+              {ATTENDANCE_DAYS.map((date) => {
+                const [weekday, ...day] = dayLabel(date).split(' ');
+                return (
+                  <th key={date} className="px-1 py-3 text-center font-semibold whitespace-nowrap">
+                    {weekday} <span className="block font-normal">{day.join(' ')}</span>
                   </th>
-                ))}
-                <th className="px-3 py-3 text-center font-semibold">Total</th>
-                <th className="px-3 py-3 text-center font-semibold">Actions</th>
+                );
+              })}
+              <th className="px-3 py-3 text-center font-semibold">Total</th>
+              <th className="py-3 text-center font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="max-lg:block">
+            {students.map((name, idx) => (
+              <tr key={name} className="border-t border-dim/30 max-lg:grid max-lg:grid-cols-7 max-lg:items-center max-lg:gap-y-2 max-lg:py-3">
+                <td className="text-dim tabular-nums lg:pr-3">{idx + 1}</td>
+                <td className="text-lg leading-snug font-semibold text-white wrap-anywhere max-lg:col-span-4 lg:pr-3">{name}</td>
+                {ATTENDANCE_DAYS.map((date) => {
+                  const rec = records[date]?.[name];
+                  const state = rec
+                    ? `Present · ${new Date(rec.submittedAt).toLocaleTimeString()}${rec.adminOverride ? ' (admin)' : ''}`
+                    : 'Absent · Click to mark present';
+                  return (
+                    <td key={date} className="text-center max-lg:order-1 lg:px-1 lg:py-2">
+                      <span aria-hidden="true" className="text-dim lg:hidden">{dayLabel(date).slice(0, 3)}</span>
+                      {/* Filled: the student sent it. Outlined: the admin marked it. */}
+                      <button
+                        type="button"
+                        onClick={() => toggleCell(name, date)}
+                        disabled={cellSaving}
+                        title={state}
+                        aria-label={`${name}, ${dayLabel(date)}: ${state}`}
+                        className={`mx-auto grid h-11 w-full max-w-11 cursor-pointer place-items-center border ${
+                          !rec ? 'border-dim/40 text-dim hover:border-cream' : rec.adminOverride ? 'border-lamp text-lamp' : 'border-lamp bg-lamp text-night'
+                        }`}
+                      >
+                        {rec ? <CheckCircle2 size={20} aria-hidden="true" /> : <Minus size={18} aria-hidden="true" />}
+                      </button>
+                    </td>
+                  );
+                })}
+                <td className={`text-center font-semibold tabular-nums ${
+                  studentTotal(name) === 7 ? 'text-lamp' : studentTotal(name) >= 4 ? 'text-white' : 'text-dim'
+                }`}>
+                  {studentTotal(name)}/7
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => deleteStudent(name)}
+                    title="Remove student"
+                    aria-label={`Remove student: ${name}`}
+                    className="mx-auto grid h-11 w-full max-w-11 cursor-pointer place-items-center border border-dim/60 hover:border-cream hover:text-white"
+                  >
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.04]">
-              {students.map((name, idx) => (
-                <tr key={name} className="hover:bg-white/[0.02] transition-colors group">
-                  <td className="px-4 py-3 text-slate-500 font-mono text-xs sticky left-0 bg-slate-900 group-hover:bg-slate-900/80 w-12">{idx + 1}</td>
-                  <td className="px-4 py-3 text-white font-medium text-xs sticky left-12 bg-slate-900 group-hover:bg-slate-900/80">{name}</td>
-                  {ATTENDANCE_DAYS.map((date) => {
-                    const rec = records[date]?.[name];
-                    return (
-                      <td key={date} className="px-3 py-3 text-center">
-                        <button
-                          onClick={() => toggleCell(name, date)}
-                          disabled={cellSaving}
-                          title={rec
-                            ? `Present · ${new Date(rec.submittedAt).toLocaleTimeString()}${rec.adminOverride ? ' (admin)' : ''}`
-                            : 'Absent · Click to mark present'}
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center mx-auto transition-all hover:scale-110 ${
-                            rec
-                              ? rec.adminOverride
-                                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-white/[0.04] text-slate-700 border border-white/[0.06] hover:border-white/20'
-                          }`}
-                        >
-                          {rec ? <CheckCircle2 size={14} /> : <Minus size={14} />}
-                        </button>
-                      </td>
-                    );
-                  })}
-                  <td className="px-3 py-3 text-center">
-                    <span className={`text-xs font-black ${
-                      studentTotal(name) === 7 ? 'text-emerald-400' :
-                      studentTotal(name) >= 4 ? 'text-yellow-400' : 'text-slate-500'
-                    }`}>
-                      {studentTotal(name)}/7
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-center">
-                    <button
-                      onClick={() => deleteStudent(name)}
-                      className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition-all opacity-0 group-hover:opacity-100"
-                      title="Remove student"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </td>
-                </tr>
+            ))}
+            {students.length === 0 && (
+              <tr className="border-t border-dim/30 max-lg:block">
+                <td colSpan={ATTENDANCE_DAYS.length + 4} className="py-10 text-lg max-lg:block">
+                  No students yet. Click Import Registered to add the paid Ilorin registrations.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot className="max-lg:block">
+            <tr className="border-t border-dim max-lg:grid max-lg:grid-cols-7 max-lg:py-3">
+              <td className="max-lg:hidden" />
+              <td className="py-3 font-semibold max-lg:col-span-7">Total Present</td>
+              {ATTENDANCE_DAYS.map((date) => (
+                <td key={date} className="text-center tabular-nums">
+                  <span className="font-semibold text-white">{dayCount(date)}</span><span className="text-dim max-lg:block">/{students.length}</span>
+                </td>
               ))}
-              {students.length === 0 && (
-                <tr>
-                  <td colSpan={ATTENDANCE_DAYS.length + 3} className="px-4 py-12 text-center text-slate-500 text-sm">
-                    No students yet. Click Import Registered to add the paid Ilorin registrations.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-            {/* Day totals footer */}
-            <tfoot className="bg-slate-950/60 border-t border-white/[0.06]">
-              <tr>
-                <td className="px-4 py-3 sticky left-0 bg-slate-950/60" />
-                <td className="px-4 py-3 text-slate-500 text-xs font-bold uppercase tracking-wider sticky left-12 bg-slate-950/60">Total Present</td>
-                {ATTENDANCE_DAYS.map((date) => (
-                  <td key={date} className="px-3 py-3 text-center">
-                    <span className="text-white font-black text-xs">{dayCount(date)}</span>
-                    <span className="text-slate-600 text-xs">/{students.length}</span>
-                  </td>
-                ))}
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+              <td colSpan={2} className="max-lg:hidden" />
+            </tr>
+          </tfoot>
+        </table>
+      </section>
 
-      {/* ── Window Editor Modal ──────────────────────────────────────────── */}
       {editingWindow && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={() => setEditingWindow(null)} />
-          <div className="relative bg-slate-900 border border-white/10 rounded-3xl p-8 w-full max-w-sm shadow-2xl">
-            <button onClick={() => setEditingWindow(null)} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">
-              <X size={20} />
-            </button>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-indigo-500/10 rounded-xl"><Clock size={18} className="text-indigo-400" /></div>
-              <div>
-                <p className="text-white font-black">Set Attendance Window</p>
-                <p className="text-slate-500 text-xs">{dayLabel(editingWindow)}</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1.5 block">Open Time (WAT)</label>
-                <input
-                  type="time"
-                  value={windowForm.openTime}
-                  onChange={(e) => setWindowForm((p) => ({ ...p, openTime: e.target.value }))}
-                  className="w-full bg-slate-950 border border-white/[0.07] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1.5 block">Close Time (WAT)</label>
-                <input
-                  type="time"
-                  value={windowForm.closeTime}
-                  onChange={(e) => setWindowForm((p) => ({ ...p, closeTime: e.target.value }))}
-                  className="w-full bg-slate-950 border border-white/[0.07] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-              </div>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <div
-                  onClick={() => setWindowForm((p) => ({ ...p, isEnabled: !p.isEnabled }))}
-                  className={`w-11 h-6 rounded-full border transition-all relative ${windowForm.isEnabled ? 'bg-indigo-600 border-indigo-500' : 'bg-slate-800 border-white/10'}`}
-                >
-                  <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${windowForm.isEnabled ? 'left-5' : 'left-0.5'}`} />
-                </div>
-                <span className="text-slate-300 text-sm font-semibold">Enable attendance for this day</span>
-              </label>
-            </div>
-
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setEditingWindow(null)}
-                className="flex-1 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm transition-all hover:bg-white/10"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={savingWindow || !windowForm.openTime || !windowForm.closeTime}
-                onClick={saveWindow}
-                className="flex-1 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
-              >
-                {savingWindow ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                Save Window
-              </button>
-            </div>
+        <Popup title="Set Attendance Window" busy={savingWindow} onClose={() => setEditingWindow(null)}>
+          <p className="mt-1 text-dim">{dayLabel(editingWindow)}</p>
+          <div className="mt-6 grid gap-5">
+            <Field label="Open Time (WAT)">
+              <input type="time" value={windowForm.openTime} onChange={(e) => setWindowForm((p) => ({ ...p, openTime: e.target.value }))} className={FIELD} />
+            </Field>
+            <Field label="Close Time (WAT)">
+              <input type="time" value={windowForm.closeTime} onChange={(e) => setWindowForm((p) => ({ ...p, closeTime: e.target.value }))} className={FIELD} />
+            </Field>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="checkbox" checked={windowForm.isEnabled} onChange={(e) => setWindowForm((p) => ({ ...p, isEnabled: e.target.checked }))} className="size-6 shrink-0 accent-lamp" />
+              Enable attendance for this day
+            </label>
           </div>
-        </div>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <button type="button" disabled={savingWindow} onClick={() => setEditingWindow(null)} className={QUIET_BUTTON}>Cancel</button>
+            <button type="button" disabled={savingWindow || !windowForm.openTime || !windowForm.closeTime} onClick={saveWindow} className={MAIN_BUTTON}>
+              {savingWindow && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} Save Window
+            </button>
+          </div>
+        </Popup>
       )}
 
-      {/* ── Add Student Modal ────────────────────────────────────────────── */}
       {showAddStudent && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={() => setShowAddStudent(false)} />
-          <div className="relative bg-slate-900 border border-white/10 rounded-3xl p-8 w-full max-w-sm shadow-2xl">
-            <button onClick={() => setShowAddStudent(false)} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">
-              <X size={20} />
-            </button>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-emerald-500/10 rounded-xl"><UserPlus size={18} className="text-emerald-400" /></div>
-              <p className="text-white font-black">Add Student</p>
-            </div>
-            <input
-              type="text"
-              value={addStudentName}
-              onChange={(e) => setAddStudentName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && addStudent()}
-              placeholder="Full name…"
-              className="w-full bg-slate-950 border border-white/[0.07] rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors mb-4"
-              autoFocus
-            />
-            <div className="flex gap-3">
-              <button onClick={() => setShowAddStudent(false)} className="flex-1 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm transition-all hover:bg-white/10">Cancel</button>
-              <button
-                disabled={!addStudentName.trim() || addingStudent}
-                onClick={addStudent}
-                className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
-              >
-                {addingStudent ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                Add
+        <Popup title="Add Student" busy={addingStudent} onClose={() => setShowAddStudent(false)}>
+          <form onSubmit={(e) => { e.preventDefault(); addStudent(); }} className="mt-6">
+            <Field label="Full name">
+              <input type="text" value={addStudentName} onChange={(e) => setAddStudentName(e.target.value)} className={FIELD} />
+            </Field>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <button type="button" disabled={addingStudent} onClick={() => setShowAddStudent(false)} className={QUIET_BUTTON}>Cancel</button>
+              <button type="submit" disabled={!addStudentName.trim() || addingStudent} className={MAIN_BUTTON}>
+                {addingStudent && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} Add
               </button>
             </div>
-          </div>
-        </div>
+          </form>
+        </Popup>
       )}
-    </div>
+    </>
   );
 };
 

@@ -4,8 +4,14 @@ import {
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { ATTENDANCE_DAYS, ATTENDANCE_STUDENTS, findCohort } from '../data/cohorts';
+import CbtHeader, { CbtFooter } from '../components/CbtHeader';
 import ConnectionNotice from '../components/ConnectionNotice';
-import { MapPin, Clock, CheckCircle2, AlertTriangle, Loader2, ChevronDown } from 'lucide-react';
+import { FIELD } from '../components/Field';
+import HallPage, { MAIN_BUTTON } from '../components/HallPage';
+import Lamp, { LampGradients } from '../components/Lamp';
+import { MapPin, CheckCircle2, Loader2, ChevronDown } from 'lucide-react';
+
+const HEADING = 'font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[1.06] text-balance';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const ACADEMY_LAT = 8.481150148398003;
@@ -50,6 +56,8 @@ function formatDateDisplay(dateStr) {
   return d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+const formatTime = (iso) => new Date(iso).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
 // ── Component ──────────────────────────────────────────────────────────────
 const AttendancePage = () => {
   const today = getTodayWAT();
@@ -67,6 +75,7 @@ const AttendancePage = () => {
   const [nameSearch, setNameSearch] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const nameButtonRef = useRef(null);
 
   // Submission state
   const [status, setStatus] = useState('idle'); // idle | locating | submitting | success | error | duplicate | blocked
@@ -206,9 +215,7 @@ const AttendancePage = () => {
             flagged: false,
           });
 
-          setSubmittedTime(new Date(submittedAt).toLocaleTimeString('en-NG', {
-            hour: '2-digit', minute: '2-digit', hour12: true,
-          }));
+          setSubmittedTime(formatTime(submittedAt));
           setStatus('success');
         } catch (err) {
           console.error('Attendance submit error:', err);
@@ -232,256 +239,187 @@ const AttendancePage = () => {
 
   // ── UI ────────────────────────────────────────────────────────────────────
 
-  // Success screen
   if (status === 'success') {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4 text-center">
-        <div className="w-24 h-24 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-6 animate-bounce">
-          <CheckCircle2 size={48} className="text-emerald-400" />
-        </div>
-        <h1 className="text-3xl font-black text-white mb-2">Attendance Recorded!</h1>
-        <p className="text-slate-400 mb-1">
-          <span className="text-white font-semibold">{selectedName}</span>
-        </p>
-        <p className="text-slate-500 text-sm">{formatDateDisplay(today)} · {submittedTime}</p>
-        <div className="mt-8 px-6 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm font-semibold">
-          ✅ Marked present for today
-        </div>
-      </div>
+      <HallPage>
+        <CbtHeader />
+        <main className="flex items-center justify-between gap-6 px-side pb-16 lg:gap-20">
+          <div role="status">
+            <h1 className={HEADING}>Attendance Recorded!</h1>
+            <p className="mt-6 text-2xl font-semibold text-white">{selectedName}</p>
+            <p className="mt-1">{formatDateDisplay(today)} · {submittedTime}</p>
+            <p className="mt-6 text-xl text-lamp">✅ Marked present for today</p>
+          </div>
+          <LampGradients />
+          <div className="hidden w-44 shrink-0 sm:block lg:mr-[8vw]"><Lamp on className="h-72 lg:h-96" /></div>
+        </main>
+        <CbtFooter />
+      </HallPage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Background blobs */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-indigo-600/10 blur-[100px] rounded-full pointer-events-none" />
+    <HallPage>
+      <CbtHeader />
 
-      {/* Card */}
-      <div className="relative z-10 w-full max-w-md">
-
-        {/* Header */}
-        <div className="text-center mb-8">
-          <img src="/favicon.png" alt="FMA" className="h-14 w-14 rounded-2xl object-cover mx-auto mb-4 shadow-lg" />
-          <h1 className="text-2xl font-black text-white tracking-tight">Daily Attendance</h1>
-          <p className="text-slate-500 text-sm mt-1">Freedom Ministry Academy · Ilorin 2027</p>
-          <p className="text-slate-600 text-xs mt-1 font-mono">{formatDateDisplay(today)}</p>
+      <main className="grid gap-10 px-side pb-16 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <h1 className={HEADING}>Daily Attendance</h1>
+          <p className="mt-3 text-xl">Freedom Ministry Academy · Ilorin 2027</p>
+          <p className="text-dim">{formatDateDisplay(today)}</p>
+          {/* The lamp is on while attendance is open. */}
+          <LampGradients />
+          <div className="mt-8 hidden w-44 lg:block"><Lamp on={windowStatus === 'open'} className="h-80" /></div>
         </div>
 
-        {/* ── Status Panel ──────────────────────────────────────────────── */}
         {windowLoading ? (
-          <div className="flex flex-col items-center gap-3 py-12">
-            <Loader2 size={32} className="text-indigo-400 animate-spin" />
-            <p className="text-slate-500 text-sm">Checking today's schedule…</p>
-          </div>
+          <p className="flex items-center gap-3 self-start"><Loader2 size={28} className="animate-spin text-lamp" aria-hidden="true" /> Checking today's schedule…</p>
         ) : windowStatus === 'not-training-day' ? (
-          <StatusPanel
-            icon={<Clock size={36} className="text-slate-500" />}
-            title="No Training Today"
-            subtitle={`Attendance is only available on ${findCohort(COHORT).dates}.`}
-            color="slate"
-          />
+          <StatusPanel title="No Training Today" subtitle={`Attendance is only available on ${findCohort(COHORT).dates}.`} />
         ) : windowStatus === 'no-window' ? (
-          <StatusPanel
-            icon={<Clock size={36} className="text-slate-500" />}
-            title="No Attendance Scheduled"
-            subtitle="The admin has not opened attendance for today. Please check back later."
-            color="slate"
-          />
+          <StatusPanel title="No Attendance Scheduled" subtitle="The admin has not opened attendance for today. Please check back later." />
         ) : windowStatus === 'waiting' ? (
-          <StatusPanel
-            icon={<Clock size={36} className="text-blue-400" />}
-            title="Attendance Opens In"
-            color="blue"
-            countdown={formatCountdown(msToOpen)}
-            subtitle={`Opens at ${new Date(window_.openTime).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true })}`}
-          />
+          <StatusPanel title="Attendance Opens In" countdown={formatCountdown(msToOpen)} subtitle={`Opens at ${formatTime(window_.openTime)}`} />
         ) : windowStatus === 'closed' ? (
-          <StatusPanel
-            icon={<Clock size={36} className="text-slate-500" />}
-            title="Attendance Closed"
-            subtitle="Today's attendance window has passed. See you tomorrow!"
-            color="slate"
-          />
+          <StatusPanel title="Attendance Closed" subtitle="Today's attendance window has passed. See you tomorrow!" />
         ) : (
-          /* ── OPEN: Show form ─────────────────────────────────────────── */
-          <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5">
-            {/* Closing countdown */}
-            <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
-              <div className="flex items-center gap-2 text-emerald-400">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-xs font-bold uppercase tracking-wide">Attendance Open</span>
-              </div>
-              <div className="text-right">
-                <p className="text-white font-mono font-black text-lg leading-none">{formatCountdown(msToClose)}</p>
-                <p className="text-slate-500 text-[10px] mt-0.5">closes at {new Date(window_.closeTime).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
-              </div>
+          <div className="grid gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <h2 className="font-display text-3xl text-lamp">Attendance Open</h2>
+              <p className="text-base text-dim">
+                <span className="mr-2 text-2xl font-semibold text-white tabular-nums">{formatCountdown(msToClose)}</span>
+                closes at {formatTime(window_.closeTime)}
+              </p>
             </div>
 
-            {/* Date (read-only display) */}
-            <div>
-              <label className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1.5 block">Date</label>
-              <div className="bg-slate-950 border border-white/[0.07] rounded-xl px-4 py-3 text-white text-sm font-semibold">
-                {formatDateDisplay(today)}
+            <dl className="grid gap-4 border-y border-dim/30 py-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-base text-dim">Date</dt>
+                <dd className="text-white">{formatDateDisplay(today)}</dd>
               </div>
-            </div>
-
-            {/* Cohort (read-only) */}
-            <div>
-              <label className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1.5 block">Cohort</label>
-              <div className="bg-slate-950 border border-white/[0.07] rounded-xl px-4 py-3 text-slate-400 text-sm font-semibold">
-                {COHORT}
+              <div>
+                <dt className="text-base text-dim">Cohort</dt>
+                <dd className="text-white">{COHORT}</dd>
               </div>
-            </div>
+            </dl>
 
-            {/* Name dropdown */}
-            <div>
-              <label className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1.5 block">Your Name</label>
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setDropdownOpen((v) => !v)}
-                  className={`w-full bg-slate-950 border rounded-xl px-4 py-3 text-sm text-left flex items-center justify-between transition-colors ${
-                    selectedName ? 'text-white border-indigo-500' : 'text-slate-500 border-white/[0.07]'
-                  } focus:outline-none focus:border-indigo-500`}
-                >
-                  <span>{selectedName || 'Select your name…'}</span>
-                  <ChevronDown
-                    size={16}
-                    className={`text-slate-500 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
+            <div
+              ref={dropdownRef}
+              className="relative grid gap-1.5"
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape' || !dropdownOpen) return;
+                setDropdownOpen(false);
+                nameButtonRef.current.focus();
+              }}
+            >
+              <span id="name-label">Your Name</span>
+              <button
+                ref={nameButtonRef}
+                id="name-button"
+                type="button"
+                aria-labelledby="name-label name-button"
+                aria-expanded={dropdownOpen}
+                onClick={() => setDropdownOpen((v) => !v)}
+                className={`flex cursor-pointer items-center justify-between gap-3 py-2 text-left ${FIELD}`}
+              >
+                <span className={selectedName ? '' : 'text-dim'}>{selectedName || 'Select your name…'}</span>
+                <ChevronDown size={20} aria-hidden="true" className={`shrink-0 text-dim ${dropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
 
-                {dropdownOpen && (
-                  <div className="absolute z-50 mt-1 w-full bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
-                    {/* Search */}
-                    <div className="p-2 border-b border-white/[0.06]">
-                      <input
-                        type="text"
-                        value={nameSearch}
-                        onChange={(e) => setNameSearch(e.target.value)}
-                        placeholder="Search name…"
-                        className="w-full bg-slate-950 border border-white/[0.07] rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
-                        autoFocus
-                      />
-                    </div>
-                    {/* Options */}
-                    <ul className="max-h-52 overflow-y-auto divide-y divide-white/[0.04]">
-                      {filteredNames.length === 0 ? (
-                        <li className="px-4 py-3 text-slate-500 text-sm text-center">No name found</li>
-                      ) : (
-                        filteredNames.map((name) => (
-                          <li key={name}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedName(name);
-                                setNameSearch('');
-                                setDropdownOpen(false);
-                                setStatus('idle');
-                              }}
-                              className={`w-full text-left px-4 py-3 text-sm transition-colors ${
-                                selectedName === name
-                                  ? 'bg-indigo-600/20 text-white font-semibold'
-                                  : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
-                              }`}
-                            >
-                              {name}
-                            </button>
-                          </li>
-                        ))
-                      )}
-                    </ul>
+              {dropdownOpen && (
+                <div className="absolute inset-x-0 top-full z-50 border border-dim bg-wall">
+                  <div className="border-b border-dim/30 p-2">
+                    <input
+                      type="text"
+                      value={nameSearch}
+                      onChange={(e) => setNameSearch(e.target.value)}
+                      placeholder="Search name…"
+                      aria-label="Search name"
+                      className={FIELD}
+                      autoFocus
+                    />
                   </div>
-                )}
-              </div>
+                  <ul className="max-h-60 divide-y divide-dim/30 overflow-y-auto overscroll-contain">
+                    {filteredNames.length === 0 ? (
+                      <li className="px-4 py-3 text-dim">No name found</li>
+                    ) : (
+                      filteredNames.map((name) => (
+                        <li key={name}>
+                          <button
+                            type="button"
+                            aria-pressed={selectedName === name}
+                            onClick={() => {
+                              setSelectedName(name);
+                              setNameSearch('');
+                              setDropdownOpen(false);
+                              setStatus('idle');
+                              nameButtonRef.current.focus();
+                            }}
+                            className={`min-h-12 w-full cursor-pointer px-4 py-2 text-left [&:focus-visible]:-outline-offset-3 ${
+                              selectedName === name ? 'bg-lamp font-semibold text-night' : 'hover:bg-night hover:text-white'
+                            }`}
+                          >
+                            {name}
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </div>
+              )}
             </div>
 
-            {/* Error / status messages */}
-            {status === 'blocked' && (
-              <div className="flex items-start gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/20">
-                <MapPin size={18} className="text-red-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-red-300 font-bold text-sm">Outside Allowed Radius</p>
-                  <p className="text-red-400/80 text-xs mt-1 leading-relaxed">{errorMsg}</p>
-                </div>
-              </div>
-            )}
-            {status === 'error' && (
-              <div className="flex items-start gap-3 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/20">
-                <AlertTriangle size={18} className="text-orange-400 shrink-0 mt-0.5" />
-                <p className="text-orange-300 text-sm leading-relaxed">{errorMsg}</p>
-              </div>
-            )}
-            {status === 'duplicate' && (
-              <div className="flex items-start gap-3 p-4 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
-                <CheckCircle2 size={18} className="text-yellow-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-yellow-300 font-bold text-sm">Already Submitted</p>
-                  <p className="text-yellow-400/80 text-xs mt-1">Attendance for <span className="font-semibold">{selectedName}</span> has already been recorded today.</p>
-                </div>
-              </div>
-            )}
-
-            {/* Geolocation note */}
-            <div className="flex items-start gap-2 text-slate-600 text-xs">
-              <MapPin size={12} className="shrink-0 mt-0.5" />
-              <span>Your location will be verified. You must be within {ALLOWED_RADIUS_M}m of the academy to submit.</span>
+            <div role="alert" className="text-lamp empty:hidden">
+              {status === 'blocked' && (
+                <>
+                  <p className="font-semibold">Outside Allowed Radius</p>
+                  <p>{errorMsg}</p>
+                </>
+              )}
+              {status === 'error' && <p>{errorMsg}</p>}
+              {status === 'duplicate' && (
+                <>
+                  <p className="font-semibold">Already Submitted</p>
+                  <p>Attendance for <span className="font-semibold">{selectedName}</span> has already been recorded today.</p>
+                </>
+              )}
             </div>
 
-            {/* Submit button */}
+            <p className="flex items-start gap-2 text-base text-dim">
+              <MapPin size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+              Your location will be verified. You must be within {ALLOWED_RADIUS_M}m of the academy to submit.
+            </p>
+
             <button
               type="button"
               disabled={!selectedName || status === 'locating' || status === 'submitting'}
               onClick={handleSubmit}
-              className="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-4 rounded-2xl text-base transition-all shadow-lg shadow-indigo-900/30 flex items-center justify-center gap-2"
+              className={MAIN_BUTTON}
             >
-              {status === 'locating' ? (
-                <>
-                  <Loader2 size={18} className="animate-spin" />
-                  Getting your location…
-                </>
-              ) : status === 'submitting' ? (
-                <>
-                  <Loader2 size={18} className="animate-spin" />
-                  Submitting…
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={18} />
-                  Mark Attendance
-                </>
-              )}
+              {status === 'locating' || status === 'submitting'
+                ? <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+                : <CheckCircle2 size={20} aria-hidden="true" />}
+              {status === 'locating' ? 'Getting your location…' : status === 'submitting' ? 'Submitting…' : 'Mark Attendance'}
             </button>
           </div>
         )}
-      </div>
+      </main>
+
+      <CbtFooter />
 
       <ConnectionNotice saving={status === 'submitting'}>
         Keep this page open. Your attendance will be saved when the connection returns.
       </ConnectionNotice>
-    </div>
+    </HallPage>
   );
 };
 
-// ── Status Panel sub-component ─────────────────────────────────────────────
-const StatusPanel = ({ icon, title, subtitle, countdown, color }) => {
-  const borderColor = {
-    blue: 'border-blue-500/20 bg-blue-500/5',
-    slate: 'border-white/[0.06] bg-white/[0.02]',
-    emerald: 'border-emerald-500/20 bg-emerald-500/5',
-  }[color] || 'border-white/[0.06] bg-white/[0.02]';
-
-  return (
-    <div className={`rounded-3xl border p-8 text-center ${borderColor}`}>
-      <div className="flex justify-center mb-4">{icon}</div>
-      <h2 className="text-xl font-black text-white mb-2">{title}</h2>
-      {countdown && (
-        <p className="text-4xl font-black text-white font-mono tracking-wider my-4">{countdown}</p>
-      )}
-      <p className="text-slate-500 text-sm leading-relaxed">{subtitle}</p>
-    </div>
-  );
-};
+const StatusPanel = ({ title, subtitle, countdown }) => (
+  <div>
+    <h2 className="font-display text-3xl text-lamp">{title}</h2>
+    {countdown && <p className="mt-3 font-display text-6xl text-white tabular-nums">{countdown}</p>}
+    <p className="mt-3 max-w-[62ch] text-xl">{subtitle}</p>
+  </div>
+);
 
 export default AttendancePage;

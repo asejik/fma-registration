@@ -5,24 +5,11 @@ import { ADMIN_EMAIL, auth, db } from '../../services/firebase';
 import { collection, getDocs, query, orderBy, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import AttendanceAdminTab from '../../components/AttendanceAdminTab';
 import { CBT_PROGRESS, CBT_RESULTS, CBT_USERS, COHORTS } from '../../data/cohorts';
-import {
-  Users,
-  Search,
-  Filter,
-  Download,
-  TrendingUp,
-  Award,
-  Clock,
-  ChevronUp,
-  ChevronDown,
-  FileSpreadsheet,
-  FileText,
-  LogOut,
-  Trash2,
-  AlertTriangle,
-  X,
-  ClipboardList,
-} from 'lucide-react';
+import { AdminHeader } from '../../components/CbtHeader';
+import Field, { FIELD } from '../../components/Field';
+import HallPage, { MAIN_BUTTON, QUIET_BUTTON } from '../../components/HallPage';
+import Popup from '../../components/Popup';
+import { ChevronDown, ChevronUp, Clock, Download, FileSpreadsheet, FileText, Loader2, LogOut, Trash2 } from 'lucide-react';
 
 // ─── CSV Export ────────────────────────────────────────────────────────────
 function exportCSV(data) {
@@ -128,8 +115,26 @@ function exportPDF(data) {
 
 // ─── Component ─────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'cbt', label: 'CBT Results', icon: <Users size={14} /> },
-  { id: 'attendance', label: 'Attendance', icon: <ClipboardList size={14} /> },
+  { id: 'cbt', label: 'CBT Results' },
+  { id: 'attendance', label: 'Attendance' },
+];
+
+const COLUMNS = [
+  { label: '#', field: null },
+  { label: 'Name', field: 'fullName' },
+  { label: 'Email', field: 'email' },
+  { label: 'Cohort', field: 'cohort' },
+  { label: 'Score (/60)', field: 'score' },
+  { label: 'Duration', field: 'durationSeconds' },
+  { label: 'Date & Time', field: 'submittedAt' },
+  { label: 'Submit', field: null },
+  { label: 'Actions', field: null },
+];
+
+const EXPORTS = [
+  { label: 'Export as CSV', icon: FileText, action: exportCSV },
+  { label: 'Export as Excel', icon: FileSpreadsheet, action: exportExcel },
+  { label: 'Print / PDF', icon: Download, action: exportPDF },
 ];
 
 const CbtAdminDashboard = () => {
@@ -256,308 +261,173 @@ const CbtAdminDashboard = () => {
     }
   };
 
-  const SortIcon = ({ field }) =>
-    sortField === field ? (
-      sortDir === 'asc' ? (
-        <ChevronUp size={12} className="text-indigo-400" />
-      ) : (
-        <ChevronDown size={12} className="text-indigo-400" />
-      )
-    ) : (
-      <ChevronDown size={12} className="text-slate-600" />
-    );
-
   // ── Early Returns (AFTER hooks) ─────────────────────────────────────────
   if (authLoading || (isAdmin && loading)) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white gap-4">
-        <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
-        <p className="text-slate-400 text-sm font-medium">Securing session...</p>
-      </div>
+      <HallPage>
+        <div className="grid min-h-svh place-content-center justify-items-center gap-4">
+          <Loader2 size={48} className="animate-spin text-lamp" aria-hidden="true" />
+          <p>Securing session...</p>
+        </div>
+      </HallPage>
     );
   }
 
   if (!isAdmin) return null;
 
+  const closeDeleteModal = () => setDeleteModal({ show: false, result: null, loading: false });
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
-      <div className="max-w-[1400px] mx-auto px-6 py-8 space-y-8">
-
-        {/* ── Header ──────────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <img src="/favicon.png" alt="FMA" className="h-10 w-10 rounded-xl object-cover" />
-            <div>
-              <h1 className="text-xl font-black text-white">FMA Admin Dashboard</h1>
-              <p className="text-slate-500 text-xs">CBT &amp; Attendance Administration</p>
-            </div>
-          </div>
-
-          {/* Export dropdown */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold px-4 py-2.5 rounded-xl transition-all text-sm"
-            >
-              <LogOut size={15} />
-              Logout
-            </button>
-            <div className="relative">
-              <button
-                onClick={() => setShowExportMenu((v) => !v)}
-                className="flex items-center gap-2 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-semibold px-4 py-2.5 rounded-xl transition-all text-sm"
-              >
-                <Download size={15} />
-                Export Results
-              </button>
-              {showExportMenu && (
-                <div className="absolute right-0 top-full mt-2 w-44 bg-[#0e1116] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50">
-                  {[
-                    { label: 'Export as CSV', icon: <FileText size={13} />, action: () => { exportCSV(filtered); setShowExportMenu(false); } },
-                    { label: 'Export as Excel', icon: <FileSpreadsheet size={13} />, action: () => { exportExcel(filtered); setShowExportMenu(false); } },
-                    { label: 'Print / PDF', icon: <Download size={13} />, action: () => { exportPDF(filtered); setShowExportMenu(false); } },
-                  ].map((item) => (
-                    <button
-                      key={item.label}
-                      onClick={item.action}
-                      className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors text-left"
-                    >
-                      {item.icon}
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+    <HallPage>
+      <AdminHeader title="FMA Admin Dashboard" subtitle="CBT &amp; Attendance Administration">
+        <div className="flex gap-3 max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:px-2">
+          <button type="button" onClick={handleLogout} className={QUIET_BUTTON}>
+            <LogOut size={20} aria-hidden="true" /> Logout
+          </button>
+          <button type="button" onClick={() => setShowExportMenu(true)} className={QUIET_BUTTON}>
+            <Download size={20} aria-hidden="true" /> Export Results
+          </button>
         </div>
+      </AdminHeader>
 
-        {/* ── Tab Navigation ────────────────────────────────────────── */}
-        <div className="flex gap-1 p-1 bg-slate-900 border border-white/[0.05] rounded-2xl w-fit">
+      <main className="px-side pb-16">
+        <div className="flex gap-2 border-b border-dim/30">
           {TABS.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                activeTab === tab.id
-                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/30'
-                  : 'text-slate-400 hover:text-white'
+              className={`min-h-13 cursor-pointer border-b-4 px-4 font-semibold transition-colors ${
+                activeTab === tab.id ? 'border-lamp text-white' : 'border-transparent text-dim hover:text-white'
               }`}
             >
-              {tab.icon}{tab.label}
+              {tab.label}
             </button>
           ))}
         </div>
 
-        {/* ── Attendance Tab ────────────────────────────────────────────── */}
         {activeTab === 'attendance' && <AttendanceAdminTab />}
 
-        {/* ── CBT Tab content ───────────────────────────────────────────── */}
-        {activeTab === 'cbt' && <>
-
-        {/* ── Stats Grid ─────────────────────────────────────────────── */}
-        {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {[
-              { title: 'Total Participants', value: stats.total, icon: <Users size={20} />, color: 'text-blue-400 bg-blue-500/10' },
-              { title: 'Average Score', value: stats.avg, icon: <TrendingUp size={20} />, color: 'text-indigo-400 bg-indigo-500/10' },
-              { title: 'Highest Score', value: stats.highest, icon: <Award size={20} />, color: 'text-yellow-400 bg-yellow-500/10' },
-            ].map((s) => (
-              <div key={s.title} className="bg-slate-900 border border-white/[0.05] rounded-2xl p-6 flex items-center gap-5">
-                <div className={`p-3.5 rounded-2xl ${s.color}`}>{s.icon}</div>
-                <div>
-                  <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider">{s.title}</p>
-                  <p className="text-3xl font-black text-white mt-1">{s.value}</p>
+        {activeTab === 'cbt' && (
+          <>
+            <dl className="mt-8 grid gap-x-10 gap-y-4 sm:grid-cols-3">
+              {[['Total Participants', stats.total], ['Average Score', stats.avg], ['Highest Score', stats.highest]].map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-4 sm:block">
+                  <dt className="text-base text-dim">{label}</dt>
+                  <dd className="text-3xl font-semibold text-white tabular-nums">{value}</dd>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </dl>
 
-        {/* ── Filters ──────────────────────────────────────────────────── */}
-        <div className="bg-slate-900 border border-white/[0.05] rounded-2xl p-5 flex flex-wrap items-center gap-4">
-          {/* Search */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name or email…"
-              className="w-full bg-slate-950 border border-white/[0.06] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
-            />
-          </div>
+            <div className="mt-8 grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+              <Field label="Search by name or email">
+                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={FIELD} />
+              </Field>
+              <Field label="Cohort">
+                <select value={cohortFilter} onChange={(e) => setCohortFilter(e.target.value)} className={`${FIELD} pl-3`}>
+                  <option value="All">All Cohorts</option>
+                  {COHORTS.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+              </Field>
+            </div>
+            <p role="status" className="mt-3 text-base text-dim">
+              {filtered.length} result{filtered.length !== 1 ? 's' : ''}
+            </p>
 
-          {/* Cohort filter */}
-          <div className="flex items-center gap-2">
-            <Filter size={14} className="text-slate-500 shrink-0" />
-            <select
-              value={cohortFilter}
-              onChange={(e) => setCohortFilter(e.target.value)}
-              className="bg-slate-950 border border-white/[0.06] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
-            >
-              <option value="All">All Cohorts</option>
-              {COHORTS.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
-
-          <span className="text-slate-500 text-xs ml-auto">
-            {filtered.length} result{filtered.length !== 1 ? 's' : ''}
-          </span>
-        </div>
-
-        {/* ── Table ────────────────────────────────────────────────────── */}
-        <div className="bg-slate-900 border border-white/[0.05] rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider">
-                <tr>
-                  {[
-                    { label: '#', field: null },
-                    { label: 'Name', field: 'fullName' },
-                    { label: 'Email', field: 'email' },
-                    { label: 'Cohort', field: 'cohort' },
-                    { label: 'Score (/60)', field: 'score' },
-                    { label: 'Duration', field: 'durationSeconds' },
-                    { label: 'Date & Time', field: 'submittedAt' },
-                    { label: 'Submit', field: null },
-                    { label: 'Actions', field: null },
-                  ].map((col) => (
-                    <th
-                      key={col.label}
-                      onClick={() => col.field && toggleSort(col.field)}
-                      className={`px-4 py-3 text-left font-semibold ${col.field ? 'cursor-pointer hover:text-white transition-colors select-none' : ''}`}
-                    >
-                      <span className="flex items-center gap-1">
-                        {col.label}
-                        {col.field && <SortIcon field={col.field} />}
-                      </span>
-                    </th>
-                  ))}
+            {/* Below 1280px every row becomes a small block, so nothing is hidden at the side. */}
+            <table className="mt-4 w-full text-left text-base max-xl:block">
+              <thead className="max-xl:block">
+                <tr className="max-xl:flex max-xl:flex-wrap max-xl:gap-x-5">
+                  {COLUMNS.map(({ label, field }) => {
+                    const isSorted = field && sortField === field;
+                    const SortIcon = isSorted && sortDir === 'asc' ? ChevronUp : ChevronDown;
+                    return (
+                      <th key={label} aria-sort={isSorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined} className={`font-semibold text-dim xl:pr-4 ${field ? '' : 'max-xl:hidden'}`}>
+                        {field ? (
+                          <button type="button" onClick={() => toggleSort(field)} className={`flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap hover:text-white ${isSorted ? 'text-lamp' : ''}`}>
+                            {label} <SortIcon size={16} aria-hidden="true" />
+                          </button>
+                        ) : label}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="max-xl:block">
                 {filtered.map((r, i) => {
                   const dt = r.submittedAt ? new Date(r.submittedAt) : null;
                   return (
-                    <tr key={r.id} className="hover:bg-white/[0.025] transition-colors">
-                      <td className="px-4 py-3.5 text-slate-400 font-mono text-xs">{i + 1}</td>
-                      <td className="px-4 py-3.5 text-white font-semibold">{r.fullName || '-'}</td>
-                      <td className="px-4 py-3.5 text-slate-400">{r.email || '-'}</td>
-                      <td className="px-4 py-3.5">
-                        <span className={`text-xs font-bold px-2 py-1 rounded-md ${
-                          r.cohort === 'Lagos' ? 'bg-blue-500/15 text-blue-300' :
-                          r.cohort === 'UK' ? 'bg-red-500/15 text-red-300' :
-                          r.cohort === 'Abuja' ? 'bg-emerald-500/15 text-emerald-300' :
-                          'bg-purple-500/15 text-purple-300'
-                        }`}>
-                          {r.cohort || '-'}
-                        </span>
+                    <tr key={r.id} className="border-t border-dim/30 max-xl:grid max-xl:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] max-xl:gap-y-1 max-xl:py-4 xl:[&>td]:py-2">
+                      <td className="text-dim tabular-nums xl:pr-4">{i + 1}</td>
+                      <td className="text-lg leading-snug font-semibold text-white wrap-anywhere max-xl:col-span-2 xl:pr-4">{r.fullName || '-'}</td>
+                      <td className="wrap-anywhere max-xl:col-span-2 max-xl:col-start-2 xl:pr-4">{r.email || '-'}</td>
+                      <td className="max-xl:col-start-2 xl:pr-4">{r.cohort || '-'}</td>
+                      {/* A score below half is lamp yellow. */}
+                      <td className={`text-lg font-semibold whitespace-nowrap tabular-nums xl:pr-4 ${(r.score || 0) >= 30 ? 'text-white' : 'text-lamp'}`}>
+                        {r.score ?? '-'}<span className="ml-0.5 text-base font-normal text-dim">/ 60</span>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <span className={`text-base font-black ${(r.score || 0) >= 30 ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {r.score ?? '-'}<span className="text-[10px] text-slate-500 ml-0.5">/ 60</span>
-                        </span>
+                      <td className="max-xl:col-start-2 xl:pr-4">
+                        <span className="flex items-center gap-1.5"><Clock size={16} className="shrink-0 text-dim" aria-hidden="true" /> {r.duration || '-'}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-400 text-xs">
-                        <span className="flex items-center gap-1">
-                          <Clock size={11} />
-                          {r.duration || '-'}
-                        </span>
+                      <td className="xl:pr-4">
+                        {dt ? <>{dt.toLocaleDateString()} <span className="block text-dim">{dt.toLocaleTimeString()}</span></> : '-'}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-400 text-xs">
-                        {dt ? (
-                          <div>
-                            <div>{dt.toLocaleDateString()}</div>
-                            <div className="text-slate-600">{dt.toLocaleTimeString()}</div>
-                          </div>
-                        ) : '-'}
+                      <td className={`self-center max-xl:col-start-2 xl:pr-4 ${r.autoSubmitted ? 'text-lamp' : ''}`}>
+                        <span className="text-dim xl:hidden">Submit: </span>{r.autoSubmitted ? 'Auto' : 'Manual'}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${r.autoSubmitted ? 'bg-orange-500/15 text-orange-300' : 'bg-slate-700/50 text-slate-400'}`}>
-                          {r.autoSubmitted ? 'Auto' : 'Manual'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
+                      <td>
                         <button
+                          type="button"
                           onClick={() => handleDelete(r)}
                           title="Delete result & reset user status"
-                          className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg transition-all"
+                          aria-label={`Delete result & reset user status: ${r.fullName}`}
+                          className="grid size-11 cursor-pointer place-items-center border border-dim/60 text-cream hover:border-cream hover:text-white"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={18} aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
                   );
                 })}
                 {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-slate-500 text-sm">
-                      No results found for the selected filters.
-                    </td>
+                  <tr className="border-t border-dim/30 max-xl:block">
+                    <td colSpan={9} className="py-10 max-xl:block">No results found for the selected filters.</td>
                   </tr>
                 )}
               </tbody>
             </table>
+          </>
+        )}
+      </main>
+
+      {showExportMenu && (
+        <Popup title="Export Results" onClose={() => setShowExportMenu(false)}>
+          <div className="mt-6 grid gap-3">
+            {EXPORTS.map(({ label, icon: Icon, action }) => (
+              <button key={label} type="button" onClick={() => { action(filtered); setShowExportMenu(false); }} className={QUIET_BUTTON}>
+                <Icon size={20} aria-hidden="true" /> {label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        </> /* end CBT tab */}
-
-      </div>
-
-      {/* ── CUSTOM DELETE MODAL ─────────────────────────────────────── */}
-      {deleteModal.show && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
-            onClick={() => !deleteModal.loading && setDeleteModal({ show: false, result: null, loading: false })}
-          />
-          
-          <div className="relative bg-slate-900 border border-white/10 rounded-3xl p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95 fade-in duration-300">
-            <button 
-              onClick={() => setDeleteModal({ show: false, result: null, loading: false })}
-              className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors"
-            >
-              <X size={20} />
-            </button>
-
-            <div className="flex flex-col items-center text-center">
-              <div className="w-20 h-20 rounded-full bg-red-500/15 border border-red-500/20 flex items-center justify-center mb-6">
-                <AlertTriangle size={40} className="text-red-500" />
-              </div>
-
-              <h2 className="text-2xl font-black text-white mb-2 tracking-tight">Are you sure?</h2>
-              <p className="text-slate-400 text-sm leading-relaxed mb-8">
-                You are about to delete the result for <span className="text-white font-bold">{deleteModal.result?.fullName}</span>. 
-                This will reset their exam status and allow them to <span className="text-red-400 font-bold underline decoration-red-500/30">retake the test</span>, but only on their cohort's exam day.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-3 w-full">
-                <button
-                  disabled={deleteModal.loading}
-                  onClick={() => setDeleteModal({ show: false, result: null, loading: false })}
-                  className="flex-1 px-6 py-4 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-300 font-bold text-sm transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  disabled={deleteModal.loading}
-                  onClick={confirmDelete}
-                  className="flex-1 px-6 py-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-sm transition-all shadow-lg shadow-red-900/20 flex items-center justify-center gap-2"
-                >
-                  {deleteModal.loading ? (
-                    <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    "Yes, Delete & Reset"
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        </Popup>
       )}
-    </div>
+
+      {deleteModal.show && (
+        <Popup title="Are you sure?" busy={deleteModal.loading} onClose={closeDeleteModal}>
+          <p className="mt-3">
+            You are about to delete the result for <strong className="font-semibold text-white">{deleteModal.result?.fullName}</strong>.{' '}
+            This will reset their exam status and allow them to <strong className="font-semibold text-lamp">retake the test</strong>, but only on their cohort's exam day.
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <button type="button" disabled={deleteModal.loading} onClick={closeDeleteModal} className={QUIET_BUTTON}>Cancel</button>
+            <button type="button" disabled={deleteModal.loading} onClick={confirmDelete} className={MAIN_BUTTON}>
+              {deleteModal.loading && <Loader2 size={20} className="animate-spin" aria-hidden="true" />} Yes, Delete &amp; Reset
+            </button>
+          </div>
+        </Popup>
+      )}
+    </HallPage>
   );
 };
 

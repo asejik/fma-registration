@@ -16,7 +16,7 @@ npx playwright test --project=phone -g "marks it as paid"   # one browser test
 node --test --test-name-pattern="closing date" "tests/*.test.js"   # one test
 ```
 
-- `npm test` covers the cohort dates and the webhook's signature and payment checks. `npm run test:e2e` covers registering, paying, marking a UK registration as paid, activating and taking the exam. Attendance and the other admin screens have no test.
+- `npm test` covers the cohort dates and the webhook's signature and payment checks. `npm run test:e2e` covers registering, paying, marking a UK registration as paid, activating, taking the exam and attendance.
 - The browser tests never use live data. `tests/e2e/vite.config.js` builds a separate copy of the site with made-up prices, Lagos and UK exams today, a stand-in for the Paystack window, and the Firebase emulators, which load `firestore.rules`. A test fails if the site calls any outside address.
 - Never run bare `node --test`: it would also pick up `scripts/test-webhook.mjs`, which posts to the live results spreadsheet.
 - `npm run lint` passes without checking the app: `eslint.config.js` only has rules for `*.ts`/`*.tsx`, and all components are `.jsx`.
@@ -79,7 +79,7 @@ The webhook also needs, in Vercel only, `PAYSTACK_WEBHOOK_SECRET` (Paystack's we
 
 ## Design and wording
 
-- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. The home, registration, success, not-found and student exam pages use them, inside `HallPage`. Attendance, the admin pages and `/dashboard` still have the 2026 look.
+- `docs/DESIGN.md` has the design rules ("Hall"), and `src/index.css` has the colours and fonts. Every page uses them, inside `HallPage`. Admin pop-ups use `src/components/Popup.jsx`.
 - The owner wants the 2026 texts kept word for word. They are on `main` at `5af9505`. Never reword them or add slogans.
 
 ## Conventions (from `.cursorrules`)
